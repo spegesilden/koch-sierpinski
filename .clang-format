@@ -1,0 +1,18 @@
+# Describes the style the code already has, so running it is a no-op on a clean tree; it is here
+# to settle the mechanical questions CLAUDE.md's Style section does not (column limit, include
+# order, brace placement), not to introduce a new one.
+#
+#     clang-format -i core/include/tg/*.hpp core/src/*.cpp tests/*.cpp tests/*.hpp
+#
+BasedOnStyle: Google
+# 100, not Google's 80: the maths reads better with the whole of a Christoffel expression or a
+# docs/01 formula on one line, and the comments quote formulas that wrap badly at 80.
+ColumnLimit: 100
+PointerAlignment: Left
+DerivePointerAlignment: false
+# Keep the one-line accessors and adapters (Det, Norm2, ToVec) and the one-line case labels of
+# RegimeName and StopName as they are written; both read as tables, and Google splits them.
+AllowShortFunctionsOnASingleLine: All
+AllowShortCaseLabelsOnASingleLine: true
+# The main header first, then C++ system headers, then the rest -- what every file here does.
+IncludeBlocks: Preserve

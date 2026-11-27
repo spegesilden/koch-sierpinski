@@ -1,11 +1,12 @@
-<<<<<<< HEAD
 # koch-sierpinski
 
 An interactive playground for chains of **Koch** and **Sierpinski** steps. You type a sequence such as
 `SKK` for the first iteration and `SK` for every later one, pick a starting regular polygon, and watch
 the figure being built (and animated) step by step.
 
-No build step and no dependencies: open `index.html` in a browser.
+There are two implementations of the model: the original browser version (open `index.html`, no build
+step) and a C++17 port in `core/` that is meant to be linked into other C++ projects. See
+[C++ library](#c-library).
 
 ```
 git clone <this repo>
@@ -65,14 +66,55 @@ n·(n−2) lines per polygon cell and 3 per triangle cell. The build stops clean
 3 000 000 cells (`CAP`, `CAP_T` in `src/model.js`). For the plain triangle, alternating S and K grows by
 about 5 + √13 ≈ 8.6 per round.
 
+## C++ library
+
+`core/` is a port of `src/model.js` into a static library, `ks_core` (alias `ks::core`). It has no
+dependencies and does no I/O, windowing or graphics. Its output matches the JS model exactly: the same
+segments, ages and cells, in the same order.
+
+```
+cmake -S . -B build
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+./build/ks_svg --first K --nth SK --iterations 3 --cells -o koch.svg
+```
+
+The API is in `core/include/ks/model.hpp`, namespace `ks`:
+
+```cpp
+#include "ks/model.hpp"
+
+ks::OpsResult ops = ks::MakeOps("K", "SK", 3);   // ops.error is non-empty on a bad symbol
+ks::BuildResult b = ks::Build(ops.ops, /*into_solid=*/false, /*n=*/3, ks::TouchingRho(3));
+const ks::Figure& f = b.states.back();           // states[i] = figure after i steps
+for (const ks::Segment& s : f.segments) { /* s.a -> s.b, f.ages[i] = step it appeared */ }
+```
+
+`Sierpinski()`, `Koch()`, `InitialFigure()`, `PolygonVertices()` and `ParseSequence()` are also public.
+The caps are `ks::kMaxSegments` and `ks::kMaxCells`.
+
+To use it from another CMake project, such as torus-geodesics:
+
+```cmake
+add_subdirectory(path/to/koch-sierpinski koch-sierpinski)   # tests and tools stay off
+target_link_libraries(my_target PRIVATE ks::core)
+```
+
+The tests and `ks_svg` only build when this is the top-level project. Turn them on with
+`-DKS_BUILD_TESTS=ON` / `-DKS_BUILD_TOOLS=ON`.
+
 ## Layout
 
 ```
+CMakeLists.txt    C++ build
+core/include/ks/  C++ model API (model.hpp)
+core/src/         C++ model
+tests/            test_model.cpp (C++, ctest) and model.test.js (JS, node --test)
+tools/ks_svg.cpp  command line: build a sequence, write SVG
 index.html        page and controls
 src/model.js      pure model (no DOM): sierpinski(), koch(), build(), parseSeq(), ...
 src/app.js        canvas drawing, animation, controls
 src/style.css
-test/             node --test
 demos/            two earlier single-file explorers
 ```
 
@@ -84,6 +126,3 @@ piece), θ (tilt from the normal), h (apex height) and s (position of the remove
 
 The model is covered by tests (`npm test`). The UI has been exercised headless against a stubbed canvas
 but not yet opened in a real browser. No license has been chosen yet.
-=======
-# koch-sierpinski
->>>>>>> origin/main
