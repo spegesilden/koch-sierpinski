@@ -107,7 +107,7 @@ every step as above, the K pieces collinear and summing to the original at `g = 
 `tau` a still frame, clamping, and continuity -- the largest endpoint move between 200 frames per
 step is 0.0022, under the 0.0075 smoothstep bound.
 
-## Stage 4 — the viewer, in torus-geodesics
+## Stage 4 — the viewer, in torus-geodesics (done there, stage 79)
 
 The browser page's controls, in torus-geodesics' own stack (SDL3, OpenGL 3.3, Dear ImGui): polygon
 sides (3–12), ρ with a "touching" button, the two sequence fields, iterations (1–12), the presets
@@ -124,7 +124,8 @@ the registry's other surfaces have no closed-form conformal chart; `tg/flatten.h
 to the flat torus is the candidate replacement for `w(u)` there. Until then the figure is offered on
 the symmetric torus only.
 
-Built in torus-geodesics, so its `PLAN.md` gets the stage and this one only points there.
+Built in torus-geodesics, so its `PLAN.md` gets the stage and this one only points there: **done there
+as its stage 79** (`app/figure.hpp`).
 
 ## Stage 5 — the demos (second wing)
 
