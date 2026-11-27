@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Generalized Koch</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#111; color:#ddd; display:flex; height:100vh; }
+  #panel { width:290px; padding:14px; box-sizing:border-box; background:#1b1b1b; overflow-y:auto; }
+  #panel h3 { margin:0 0 10px; font-size:15px; }
+  .row { margin-bottom:10px; font-size:13px; }
+  .row label { display:flex; justify-content:space-between; }
+  .row input[type=range] { width:100%; }
+  .chk { display:block; margin:6px 0; font-size:13px; }
+  button { margin:2px 4px 2px 0; padding:4px 8px; background:#333; color:#ddd; border:1px solid #555; border-radius:4px; cursor:pointer; }
+  button:hover { background:#444; }
+  #info { font-size:12px; line-height:1.5; color:#9a9; margin-top:12px; white-space:pre-line; }
+  #wrap { flex:1; min-width:0; }
+  canvas { width:100%; height:100%; display:block; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h3>Generalized Koch</h3>
+  <div id="sliders"></div>
+  <label class="chk"><input type="checkbox" id="closed" checked> closed (triangle) instead of single segment</label>
+  <label class="chk"><input type="checkbox" id="flip"> flip bump side</label>
+  <label class="chk"><input type="checkbox" id="fill"> fill (closed only)</label>
+  <div>
+    <button id="koch">Koch</button>
+    <button id="orig">h = 1 (your version)</button>
+    <button id="skew">skewed</button>
+  </div>
+  <div id="info"></div>
+</div>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<script>
+// ---------- parameters ----------
+const P = { r:1/3, theta:0, h:Math.sqrt(3)/2, s:0.5, iter:4 };
+const defs = [
+  // key, label, min, max, step
+  ['r',     'r = |l|/|L|',              0.02, 0.98, 0.005],
+  ['theta', 'θ (degrees, from normal)', -89,   89,   0.5  ],
+  ['h',     'h (vector length / |l|)',  0.05, 2.5,  0.005],
+  ['s',     's (position of l along L)',0.0,  1.0,  0.005],
+  ['iter',  'iterations',               0,    10,   1    ],
+];
+const sliderBox = document.getElementById('sliders');
+const outs = {};
+for (const [k, label, mn, mx, st] of defs) {
+  const row = document.createElement('div'); row.className = 'row';
+  row.innerHTML = `<label><span>${label}</span><span id="o_${k}"></span></label>
+                   <input type="range" id="i_${k}" min="${mn}" max="${mx}" step="${st}">`;
+  sliderBox.appendChild(row);
+  const inp = row.querySelector('input');
+  outs[k] = [inp, row.querySelector('#o_' + k)];
+  inp.addEventListener('input', () => { P[k] = parseFloat(inp.value); render(); });
+}
+function syncUI() {
+  for (const k in outs) {
+    outs[k][0].value = P[k];
+    outs[k][1].textContent = (k === 'iter') ? P[k] : (+P[k]).toFixed(3);
+  }
+}
+const $closed = document.getElementById('closed');
+const $flip = document.getElementById('flip');
+const $fill = document.getElementById('fill');
+[$closed, $flip, $fill].forEach(e => e.addEventListener('change', render));
+
+function preset(o) { Object.assign(P, o); render(); }
+document.getElementById('koch').onclick = () => preset({ r:1/3, theta:0, h:Math.sqrt(3)/2, s:0.5 });
+document.getElementById('orig').onclick = () => preset({ r:1/3, theta:0, h:1, s:0.5 });
+document.getElementById('skew').onclick = () => preset({ r:0.4, theta:25, h:0.9, s:0.5 });
+
+// ---------- geometry ----------
+// One refinement step. Points are in math coordinates (y up).
+function refine(pts, closed, side) {
+  const n = pts.length, segs = closed ? n : n - 1, out = [];
+  const cT = Math.cos(P.theta * Math.PI / 180), sT = Math.sin(P.theta * Math.PI / 180);
+  for (let i = 0; i < segs; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    const tx = dx / L, ty = dy / L;                 // unit tangent
+    const nx = -ty * side, ny = tx * side;          // unit normal (left if side=+1)
+    const off = P.s * (1 - P.r) * L;                // A -> P
+    const px = a[0] + tx * off,       py = a[1] + ty * off;
+    const qx = px + tx * P.r * L,     qy = py + ty * P.r * L;
+    const mx = (px + qx) / 2,         my = (py + qy) / 2;
+    const len = P.h * P.r * L;                      // |vector| = h*|l|
+    const vx = mx + len * (cT * nx + sT * tx);
+    const vy = my + len * (cT * ny + sT * ty);
+    out.push(a, [px, py], [vx, vy], [qx, qy]);
+  }
+  if (!closed) out.push(pts[n - 1]);
+  return out;
+}
+
+// Similarity ratios of the 4 pieces (unit-length segment), for the dimension estimate
+function ratios() {
+  const px = P.s * (1 - P.r), qx = px + P.r;
+  const mx = (px + qx) / 2, len = P.h * P.r;
+  const th = P.theta * Math.PI / 180;
+  const vx = mx + len * Math.sin(th), vy = len * Math.cos(th);
+  return [px, Math.hypot(vx - px, vy), Math.hypot(qx - vx, vy), 1 - qx];
+}
+function dimension(rs) {
+  if (rs.some(x => x <= 0)) rs = rs.filter(x => x > 1e-9);
+  if (rs.some(x => x >= 1)) return null;
+  let lo = 0, hi = 6;
+  for (let k = 0; k < 80; k++) {
+    const d = (lo + hi) / 2;
+    const f = rs.reduce((acc, x) => acc + Math.pow(x, d), 0);
+    if (f > 1) lo = d; else hi = d;
+  }
+  return (lo + hi) / 2;
+}
+
+// ---------- rendering ----------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const info = document.getElementById('info');
+
+function render() {
+  syncUI();
+  const closed = $closed.checked;
+  let side = closed ? -1 : 1;           // closed triangle is CCW: outward = right normal
+  if ($flip.checked) side = -side;
+
+  let pts = closed
+    ? [[0, 0], [1, 0], [0.5, Math.sqrt(3) / 2]]
+    : [[0, 0], [1, 0]];
+
+  let done = 0;
+  for (let i = 0; i < P.iter; i++) {
+    const segs = closed ? pts.length : pts.length - 1;
+    if (segs * 4 > 3e6) break;          // safety cap
+    pts = refine(pts, closed, side);
+    done++;
+  }
+
+  // canvas size / fit
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of pts) {
+    if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+    if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
+  }
+  const m = 30, sc = Math.min((W - 2 * m) / (x1 - x0 || 1), (H - 2 * m) / (y1 - y0 || 1));
+  const ox = (W - sc * (x1 - x0)) / 2 - sc * x0;
+  const oy = (H + sc * (y1 - y0)) / 2 + sc * y0;   // flip y
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const X = ox + sc * pts[i][0], Y = oy - sc * pts[i][1];
+    if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y);
+  }
+  if (closed) ctx.closePath();
+  if (closed && $fill.checked) { ctx.fillStyle = 'rgba(120,180,255,0.25)'; ctx.fill(); }
+  ctx.strokeStyle = '#8cf'; ctx.lineWidth = 1; ctx.stroke();
+
+  const rs = ratios(), d = dimension(rs);
+  info.textContent =
+    `iterations drawn: ${done}${done < P.iter ? ' (capped)' : ''}\n` +
+    `segments: ${closed ? pts.length : pts.length - 1}\n` +
+    `ratios: ${rs.map(x => x.toFixed(3)).join(', ')}\n` +
+    `sum of ratios (length growth/step): ${rs.reduce((a, b) => a + b, 0).toFixed(3)}\n` +
+    `similarity dimension: ${d === null ? 'n/a (a ratio ≥ 1)' : d.toFixed(4)}\n` +
+    `(valid only if the pieces don't overlap; not checked)`;
+}
+window.addEventListener('resize', render);
+render();
+</script>
+</body>
+</html>

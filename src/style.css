@@ -1,0 +1,17 @@
+  body { margin:0; font-family: system-ui, sans-serif; background:#111; color:#ddd; display:flex; height:100vh; }
+  #panel { width:310px; padding:14px; box-sizing:border-box; background:#1b1b1b; overflow-y:auto; }
+  #panel h3 { margin:0 0 10px; font-size:15px; }
+  .row { margin-bottom:10px; font-size:13px; }
+  .row label { display:flex; justify-content:space-between; }
+  .row input[type=range] { width:100%; }
+  input[type=text] { width:100%; box-sizing:border-box; padding:5px 7px; background:#262626; color:#fc8; border:1px solid #555; border-radius:4px; font:14px ui-monospace, monospace; letter-spacing:1px; }
+  .chk { display:block; margin:6px 0; font-size:13px; }
+  button { margin:2px 4px 2px 0; padding:4px 9px; background:#333; color:#ddd; border:1px solid #555; border-radius:4px; cursor:pointer; font-size:12px; }
+  button:hover { background:#444; }
+  hr { border:0; border-top:1px solid #333; margin:12px 0; }
+  #err { color:#f77; font-size:12px; min-height:15px; }
+  #phase { font-size:12px; color:#fc8; min-height:16px; margin-top:4px; }
+  #info { font-size:12px; line-height:1.5; color:#9a9; margin-top:12px; white-space:pre-line; }
+  #hint { font-size:11px; color:#777; margin-top:10px; line-height:1.4; }
+  #wrap { flex:1; min-width:0; }
+  canvas { width:100%; height:100%; display:block; cursor:grab; }

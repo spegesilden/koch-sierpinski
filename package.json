@@ -1,0 +1,13 @@
+{
+  "name": "koch-sierpinski",
+  "version": "0.1.0",
+  "description": "Interactive playground for chains of Koch (K) and Sierpinski (S) steps on regular polygons",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 8000"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

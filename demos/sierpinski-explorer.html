@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Generalized Sierpinski</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#111; color:#ddd; display:flex; height:100vh; }
+  #panel { width:290px; padding:14px; box-sizing:border-box; background:#1b1b1b; overflow-y:auto; }
+  #panel h3 { margin:0 0 10px; font-size:15px; }
+  .row { margin-bottom:10px; font-size:13px; }
+  .row label { display:flex; justify-content:space-between; }
+  .row input[type=range] { width:100%; }
+  select { background:#333; color:#ddd; border:1px solid #555; border-radius:4px; padding:2px 4px; }
+  .chk { display:block; margin:6px 0; font-size:13px; }
+  button { margin:2px 4px 2px 0; padding:4px 8px; background:#333; color:#ddd; border:1px solid #555; border-radius:4px; cursor:pointer; }
+  button:hover { background:#444; }
+  #info { font-size:12px; line-height:1.5; color:#9a9; margin-top:12px; white-space:pre-line; }
+  #wrap { flex:1; min-width:0; }
+  canvas { width:100%; height:100%; display:block; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h3>Generalized Sierpinski</h3>
+  <div class="row"><label><span>s (cut position on each edge)</span><span id="o_s"></span></label>
+    <input type="range" id="i_s" min="0.02" max="0.98" step="0.005"></div>
+  <div class="row"><label><span>iterations</span><span id="o_iter"></span></label>
+    <input type="range" id="i_iter" min="0" max="10" step="1"></div>
+  <div class="row"><label><span>labelling rotation k</span>
+    <select id="k"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label></div>
+  <label class="chk"><input type="checkbox" id="alt"> use 1−s at odd levels</label>
+  <label class="chk"><input type="checkbox" id="outline"> outline only</label>
+  <label class="chk"><input type="checkbox" id="rainbow" checked> colour by branch</label>
+  <div>
+    <button id="std">Standard (s = 1/2)</button>
+    <button id="tw">s = 0.35</button>
+    <button id="ex">s = 0.2</button>
+  </div>
+  <div id="info"></div>
+</div>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<script>
+const P = { s:0.5, iter:6, k:0, alt:false };
+const $ = id => document.getElementById(id);
+
+$('i_s').addEventListener('input',   e => { P.s = parseFloat(e.target.value); render(); });
+$('i_iter').addEventListener('input',e => { P.iter = parseInt(e.target.value); render(); });
+$('k').addEventListener('change',    e => { P.k = parseInt(e.target.value); render(); });
+['alt','outline','rainbow'].forEach(id => $(id).addEventListener('change', render));
+$('std').onclick = () => { P.s = 0.5;  render(); };
+$('tw').onclick  = () => { P.s = 0.35; render(); };
+$('ex').onclick  = () => { P.s = 0.2;  render(); };
+
+// Triangles are CCW triples [p0,p1,p2,hue].
+// Children: corner triangles at p0, p1, p2 (hole D0 D1 D2 removed).
+function build() {
+  let tris = [[[0, 0], [1, 0], [0.5, Math.sqrt(3) / 2], 210]];
+  for (let level = 0; level < P.iter; level++) {
+    const s = (P.alt && level % 2 === 1) ? 1 - P.s : P.s;
+    const dh = 70 / (1 + 0.9 * level);
+    const next = [];
+    for (const [p0, p1, p2, h] of tris) {
+      const D0 = [p0[0] + s * (p1[0] - p0[0]), p0[1] + s * (p1[1] - p0[1])];
+      const D1 = [p1[0] + s * (p2[0] - p1[0]), p1[1] + s * (p2[1] - p1[1])];
+      const D2 = [p2[0] + s * (p0[0] - p2[0]), p2[1] + s * (p0[1] - p2[1])];
+      const kids = [[p0, D0, D2], [p1, D1, D0], [p2, D2, D1]];
+      for (let i = 0; i < 3; i++) {
+        let a = kids[i];
+        for (let j = 0; j < P.k; j++) a = [a[1], a[2], a[0]];   // relabel, stays CCW
+        next.push([a[0], a[1], a[2], h + (i - 1) * dh]);
+      }
+    }
+    tris = next;
+  }
+  return tris;
+}
+
+const cv = $('c'), ctx = cv.getContext('2d');
+
+function render() {
+  $('i_s').value = P.s; $('o_s').textContent = P.s.toFixed(3);
+  $('i_iter').value = P.iter; $('o_iter').textContent = P.iter;
+
+  const tris = build();
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+
+  const m = 30, th = Math.sqrt(3) / 2;
+  const sc = Math.min((W - 2 * m) / 1, (H - 2 * m) / th);
+  const ox = (W - sc) / 2, oy = (H + sc * th) / 2;
+  const X = p => ox + sc * p[0], Y = p => oy - sc * p[1];
+  const outline = $('outline').checked, rainbow = $('rainbow').checked;
+
+  for (const [a, b, c, h] of tris) {
+    ctx.beginPath();
+    ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(b), Y(b)); ctx.lineTo(X(c), Y(c)); ctx.closePath();
+    if (outline) {
+      ctx.strokeStyle = rainbow ? `hsl(${((h % 360) + 360) % 360},70%,65%)` : '#8cf';
+      ctx.lineWidth = 0.7; ctx.stroke();
+    } else {
+      ctx.fillStyle = rainbow ? `hsl(${((h % 360) + 360) % 360},70%,60%)` : '#8cf';
+      ctx.fill();
+    }
+  }
+
+  const s = P.s;
+  const rho = Math.sqrt(1 - 3 * s + 3 * s * s);
+  const ang = Math.atan2(s * th, 1 - 1.5 * s) * 180 / Math.PI - 60;   // hole edge DE vs standard
+  const keep = 3 * s * (1 - s);
+  $('info').textContent =
+    `triangles: ${tris.length}\n` +
+    `hole side ratio ρ: ${rho.toFixed(4)}\n` +
+    `hole rotation vs standard: ${ang.toFixed(2)}°\n` +
+    `area kept per step 3s(1−s): ${keep.toFixed(4)}\n` +
+    `area after ${P.iter} steps: ${Math.pow(keep, P.iter).toFixed(5)}\n` +
+    (Math.abs(s - 0.5) < 1e-9
+      ? `dimension: log3/log2 = 1.5850`
+      : `dimension: not computed (affine pieces, not similar)`);
+}
+window.addEventListener('resize', render);
+render();
+</script>
+</body>
+</html>

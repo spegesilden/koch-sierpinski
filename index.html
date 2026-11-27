@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koch / Sierpinski sequence builder</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="panel">
+  <h3>Koch / Sierpinski sequence builder</h3>
+
+  <div class="row"><label><span>start polygon: sides n</span><span id="o_n"></span></label>
+    <input type="range" id="nsides" min="3" max="12" step="1" value="3"></div>
+  <div class="row"><label><span>Sierpinski copy scale ρ</span><span id="o_rho"></span></label>
+    <input type="range" id="rho" min="0.05" max="0.7" step="0.005" value="0.5"></div>
+  <button id="touch">ρ = non-overlapping maximum for n</button>
+
+  <hr>
+  <div class="row"><label><span>first iteration</span></label>
+    <input type="text" id="first" value="K" spellcheck="false"></div>
+  <div class="row"><label><span>n-th iteration (n ≥ 2)</span></label>
+    <input type="text" id="nth" value="SK" spellcheck="false"></div>
+  <div class="row"><label><span>iterations</span><span id="o_iter"></span></label>
+    <input type="range" id="iter" min="1" max="12" step="1" value="3"></div>
+  <button id="apply">Apply</button>
+  <div id="err"></div>
+  <div style="margin-top:6px">
+    <button data-f="K" data-n="SK">Koch-first</button>
+    <button data-f="SK" data-n="SK">Sierpinski-first</button>
+    <button data-f="SKK" data-n="SK">SKK, then SK</button>
+    <button data-f="K" data-n="K">pure Koch</button>
+    <button data-f="S" data-n="S">pure Sierpinski</button>
+    <button data-f="S" data-n="K|S">alternate S,K,S,…</button>
+    <button data-f="SK" data-n="SK|KK">SK, then SK / KK</button>
+  </div>
+
+  <hr>
+  <label class="chk"><input type="checkbox" id="solid"> bumps on interior lines go into the solid copies (default: into the hole)</label>
+  <label class="chk"><input type="checkbox" id="age" checked> colour by step of creation</label>
+  <label class="chk"><input type="checkbox" id="cells"> show cells (≤ 300k, still frames only)</label>
+  <button id="reset">Reset view</button>
+
+  <hr>
+  <button id="play">▶ Play</button>
+  <label class="chk" style="display:inline-block"><input type="checkbox" id="loop"> loop</label>
+  <div class="row" style="margin-top:8px"><label><span>speed (steps / s)</span><span id="o_speed"></span></label>
+    <input type="range" id="speed" min="0.1" max="10" step="0.1" value="0.6"></div>
+  <div class="row"><label><span>progress (steps)</span><span id="o_tau"></span></label>
+    <input type="range" id="tau" min="0" max="3" step="0.001" value="3"></div>
+  <div id="phase"></div>
+
+  <div id="info"></div>
+  <div id="hint">
+    <b>S</b> = Sierpinski step: every cell (polygon or triangle) is replaced by one copy per vertex, scaled by ρ about that vertex. The copies' inner edges are drawn as new lines. For n = 3, ρ = 1/2 this is the classic corner-triangle step.<br>
+    <b>K</b> = Koch step: every segment → 4 segments; each bump becomes a new triangle cell.<br>
+    Iteration 1 runs the "first" string once; iteration n ≥ 2 runs the "n-th" string. Separate several patterns with | and they are used in turn.<br>
+    For n = 4, ρ = 1/2 the four copies tile the square and share edges; duplicate lines are removed, and the bump side of such shared lines is arbitrary. For ρ above the non-overlapping maximum, copies overlap.<br>
+    Wheel = zoom, drag = pan. Heavy figures (&gt; 300k segments) animate in one colour.
+  </div>
+</div>
+<div id="wrap"><canvas id="c"></canvas></div>
+
+<script src="src/model.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
