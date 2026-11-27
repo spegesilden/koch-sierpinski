@@ -2,6 +2,7 @@
 # directly, and so does torus-geodesics (CLAUDE.md, "The one structural rule").
 add_library(ks_core STATIC
   src/model.cpp
+  src/torus.cpp
 )
 add_library(ks::core ALIAS ks_core)
 target_include_directories(ks_core PUBLIC include)

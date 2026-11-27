@@ -28,6 +28,19 @@ things that were already considered.
   Copies of *different* cells are never compared: each cell's copies are disjoint from every other
   cell's.
 
+- **On the torus, conformally.** The figure is drawn on the torus surface, not in a flat panel, and
+  through conformal coordinates rather than the plain chart. The plain chart `(u, v)` stretches the
+  outside of the tube against the inside by `(R+a)/(R−a)` in one direction only, and a Koch apex then
+  misses 60° by 14–29° at `test_torus`'s placements (0.25–0.50 rad, measured); the conformal chart keeps every angle and lets only the size vary,
+  which is what keeps a Koch star a star. Rejected: building the steps on the surface with
+  geodesics, which is the deeper idea but undefined as it stands -- on a curved surface the two sides
+  of a bump do not meet at one apex. Revisit if that question gets an answer. (`PLAN.md`, stage 2a)
+
+- **The torus map lives here, not in torus-geodesics.** It is closed-form for the symmetric torus and
+  needs nothing from `tg`, so `ks/torus.hpp` restates torus-geodesics' chart convention rather than
+  linking it. The two must agree: `TorusPoint` is `tg::Embed` on a symmetric surface. Non-symmetric
+  surfaces need torus-geodesics' own machinery, and that part will live there.
+
 - **Tests and tools build only at top level.** When torus-geodesics includes this with
   `add_subdirectory`, it gets `ks::core` and nothing else -- no `ks_*` tests in its `ctest`, no
   `ks_svg` in its build. `KS_BUILD_TESTS` and `KS_BUILD_TOOLS` turn them on from a parent.

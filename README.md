@@ -88,15 +88,38 @@ target_link_libraries(my_target PRIVATE ks::core)
 The tests and `ks_svg` only build when this is the top-level project; turn them on with
 `-DKS_BUILD_TESTS=ON` / `-DKS_BUILD_TOOLS=ON`.
 
+## On a torus
+
+`ks/torus.hpp` draws a figure on a torus of revolution through **conformal** coordinates, so every
+angle survives: a Koch bump is still 60° on the surface, and only the size varies, larger on the
+outside of the tube than on the inside. The torus is torus-geodesics' chart, `X = (ρ cos v, ρ sin v,
+a sin u)` with ρ = R + a cos u, and
+
+    w(u) = 2a/√(R²−a²) · atan( √((R−a)/(R+a)) · tan(u/2) )
+
+turns its metric into ρ²(dw² + dv²): a flat W × 2π rectangle, W = 2πa/√(R²−a²), that wraps onto the
+torus with no seam. The figure is placed in that rectangle and every segment subdivided and mapped.
+
+```cpp
+ks::Torus t{2, 1};
+ks::Placement p{ks::ConformalW(t, 0), 0, 0.4, 0};   // outer equator, v = 0, scale, rotation
+ks::SurfaceFigure s = ks::MapOntoTorus(f, t, p);    // strip i: points[starts[i] .. starts[i+1])
+```
+
+```
+./build/tools/ks_torus --first SK --nth SK --iterations 3 --copies 5 --at-u 40 -o torus.svg
+./build/tools/ks_torus --first K --nth SK --iterations 3 --obj torus.obj && f3d torus.obj --up +Z
+```
+
 ## Layout
 
 ```
 CMakeLists.txt      the build; core/, tools/ and tests/ each have their own
-core/include/ks/    the public header, model.hpp
+core/include/ks/    the public headers: model.hpp, torus.hpp
 core/src/           the model. No I/O, no graphics, no dependencies
-tests/              check.hpp, test_model.cpp, test_reference.cpp
+tests/              check.hpp, test_model.cpp, test_reference.cpp, test_torus.cpp
 tests/reference/    the JS model's output: the oracle for the port
-tools/ks_svg.cpp    build a sequence, write SVG coloured by step
+tools/              ks_svg (flat SVG coloured by step), ks_torus (on a torus: SVG preview, OBJ)
 docs/DECISIONS.md   decisions made or reversed, and why
 PLAN.md             the stage order
 CLAUDE.md           working rules for this repo

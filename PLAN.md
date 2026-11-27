@@ -41,6 +41,29 @@ Gating: `test_model`.
 
 Gating: `test_model`, `test_reference`.
 
+## Stage 2a — the figure on a torus, conformally (done)
+
+Built before stage 3, because where the figure is drawn decided stage 4's open question.
+
+| port | from | notes |
+|---|---|---|
+| `core/include/ks/torus.hpp`, `core/src/torus.cpp` | — | the conformal chart and `MapOntoTorus` |
+| `tools/ks_torus.cpp` | — | SVG preview and OBJ (f3d, Blender) |
+
+- The symmetric torus in torus-geodesics' chart, `X = (ρ cos v, ρ sin v, a sin u)`, `u = 0` outer.
+- `w(u) = 2a/√(R²−a²) · atan(√((R−a)/(R+a)) · tan(u/2))` makes `(w, v)` conformal: metric
+  `ρ²(dw² + dv²)`. The figure is placed in that `W × 2π` rectangle (`Placement`), each segment
+  subdivided, and mapped through `u(w)`. Angles survive exactly; size scales with `ρ`, so a figure
+  is `(R+a)/(R−a)` times larger on the outside of the tube than on the inside.
+- `SurfaceFigure` is flat arrays (`points`, `starts`, `ages`) so a GL viewer can upload it as line
+  strips without reshaping.
+
+Gating, `tests/test_torus.cpp`: `u(w(u)) = u`; the chart is conformal by central differences on
+three tori (`X_w·X_v = 0`, `|X_w| = |X_v| = ρ`, to 1e-6); every Koch apex measures 60° on the
+surface to 1e-3 rad at four placements, one straddling the inner-equator seam, while the naive
+chart `u = 2πw/W` misses by more than 0.05 rad (measured: 0.25–0.50) -- the control that makes the
+60° a measurement; strips are continuous across the seam and every point lies on the torus.
+
 ## Stage 3 — the animation, as geometry
 
 The browser animated each step on its own, and the drawing code computed the in-between geometry
@@ -70,9 +93,14 @@ listed in `README.md`, `into_solid`, colour by age, show cells, play/pause, loop
 steps/s) and a τ scrubber. The browser drew a single colour above 300 000 segments and skipped cells
 above 300 000; with GL that limit may not be needed.
 
-**Open, decide before starting:** whether the figure is drawn flat in a panel, or mapped onto the
-surface. That changes which torus-geodesics files this touches, and is the user's call. Record the
-answer in `docs/DECISIONS.md`.
+**Decided:** on the surface, conformally (stage 2a, `docs/DECISIONS.md`). torus-geodesics draws
+`MapOntoTorus`'s strips over its own torus mesh, with the controls above plus the `Placement`
+(where on the torus, size, rotation) and a copies count around the ring.
+
+Not yet handled, and torus-geodesics' to decide: its tori are not all symmetric. `R(v)`, `a(v)` and
+the registry's other surfaces have no closed-form conformal chart; `tg/flatten.hpp`'s harmonic map
+to the flat torus is the candidate replacement for `w(u)` there. Until then the figure is offered on
+the symmetric torus only.
 
 Built in torus-geodesics, so its `PLAN.md` gets the stage and this one only points there.
 

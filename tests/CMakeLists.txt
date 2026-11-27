@@ -13,3 +13,5 @@ ks_add_test(test_model)       # counts, parsing, rho, polygon, Koch bump, caps
 ks_add_test(test_reference)
 target_compile_definitions(test_reference PRIVATE
                            KS_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/reference")
+
+ks_add_test(test_torus)       # the conformal map: w(u), conformality, 60-degree apexes on the surface
