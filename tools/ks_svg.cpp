@@ -1,9 +1,10 @@
 // Command-line front end: build a sequence and write the final figure as SVG.
 //
 //     ks_svg [--first SKK] [--nth SK] [--iterations 3] [--sides 3] [--rho R] [--into-solid]
-//            [--cells] [-o out.svg]
+//            [--cells] [--light] [-o out.svg]
 //
-// Lines are coloured by the step that created them. Writes to stdout without -o.
+// Lines are coloured by the step that created them, on black (white with --light, for print).
+// Writes to stdout without -o.
 
 #include <algorithm>
 #include <cmath>
@@ -19,7 +20,7 @@ namespace {
 void Usage() {
   std::fprintf(stderr,
                "usage: ks_svg [--first SEQ] [--nth SEQ[|SEQ...]] [--iterations N] [--sides N]\n"
-               "              [--rho R] [--into-solid] [--cells] [-o FILE]\n"
+               "              [--rho R] [--into-solid] [--cells] [--light] [-o FILE]\n"
                "defaults: --first SK --nth SK --iterations 3 --sides 3 --rho <touching ratio>\n");
 }
 
@@ -29,7 +30,7 @@ int main(int argc, char** argv) {
   std::string first = "SK", nth = "SK", out;
   int iterations = 3, sides = 3;
   double rho = -1;
-  bool into_solid = false, cells = false;
+  bool into_solid = false, cells = false, light = false;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
     const auto value = [&]() -> const char* {
@@ -46,6 +47,7 @@ int main(int argc, char** argv) {
     else if (a == "--rho") rho = std::atof(value());
     else if (a == "--into-solid") into_solid = true;
     else if (a == "--cells") cells = true;
+    else if (a == "--light") light = true;
     else if (a == "-o") out = value();
     else {
       Usage();
@@ -83,17 +85,21 @@ int main(int argc, char** argv) {
     std::perror(out.c_str());
     return 1;
   }
+  // Line lightness is tied to the background: 40% reads on white but is too dim on black.
+  const char* background = light ? "white" : "black";
+  const char* cell_fill = light ? "#e8eef8" : "#1a2233";
+  const int line_lightness = light ? 40 : 65;
   // y is flipped so the figure is drawn with y up, as in the model.
   std::fprintf(fp,
                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"%.9g %.9g %.9g %.9g\" "
                "width=\"1000\" height=\"%.0f\">\n<rect x=\"%.9g\" y=\"%.9g\" width=\"%.9g\" "
-               "height=\"%.9g\" fill=\"white\"/>\n<g transform=\"scale(1,-1)\" "
+               "height=\"%.9g\" fill=\"%s\"/>\n<g transform=\"scale(1,-1)\" "
                "stroke-width=\"%.9g\" stroke-linecap=\"round\" fill=\"none\">\n",
-               x0, -y1, w, h, 1000 * h / w, x0, -y1, w, h, stroke);
+               x0, -y1, w, h, 1000 * h / w, x0, -y1, w, h, background, stroke);
   if (cells) {
     const auto poly = [&](const std::vector<ks::Point>& v, int m) {
       for (std::size_t c = 0; c + m <= v.size(); c += m) {
-        std::fprintf(fp, "<polygon fill=\"#e8eef8\" stroke=\"none\" points=\"");
+        std::fprintf(fp, "<polygon fill=\"%s\" stroke=\"none\" points=\"", cell_fill);
         for (int j = 0; j < m; j++) std::fprintf(fp, "%.9g,%.9g ", v[c + j].x, v[c + j].y);
         std::fprintf(fp, "\"/>\n");
       }
@@ -105,8 +111,8 @@ int main(int argc, char** argv) {
   for (std::size_t i = 0; i < f.segments.size(); i++) {
     const ks::Segment& s = f.segments[i];
     const double hue = 220 - 200.0 * f.ages[i] / steps;  // blue (oldest) to orange (newest)
-    std::fprintf(fp, "<line x1=\"%.9g\" y1=\"%.9g\" x2=\"%.9g\" y2=\"%.9g\" stroke=\"hsl(%.0f,70%%,40%%)\"/>\n",
-                 s.a.x, s.a.y, s.b.x, s.b.y, hue);
+    std::fprintf(fp, "<line x1=\"%.9g\" y1=\"%.9g\" x2=\"%.9g\" y2=\"%.9g\" stroke=\"hsl(%.0f,70%%,%d%%)\"/>\n",
+                 s.a.x, s.a.y, s.b.x, s.b.y, hue, line_lightness);
   }
   std::fprintf(fp, "</g>\n</svg>\n");
   if (fp != stdout) std::fclose(fp);
