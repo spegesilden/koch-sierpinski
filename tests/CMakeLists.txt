@@ -15,3 +15,4 @@ target_compile_definitions(test_reference PRIVATE
                            KS_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/reference")
 
 ks_add_test(test_torus)       # the conformal map: w(u), conformality, 60-degree apexes on the surface
+ks_add_test(test_animate)     # stage 3: frames at fractional tau meet the states exactly at both ends

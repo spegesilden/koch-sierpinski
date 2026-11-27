@@ -64,7 +64,7 @@ surface to 1e-3 rad at four placements, one straddling the inner-equator seam, w
 chart `u = 2πw/W` misses by more than 0.05 rad (measured: 0.25–0.50) -- the control that makes the
 60° a measurement; strips are continuous across the seam and every point lies on the torus.
 
-## Stage 3 — the animation, as geometry
+## Stage 3 — the animation, as geometry (done)
 
 The browser animated each step on its own, and the drawing code computed the in-between geometry
 inline. That geometry belongs in `core/`, so any viewer (stage 4) draws it without re-deriving it and a
@@ -84,6 +84,28 @@ test can check it.
 
 Gating, new `tests/test_animate.cpp`: at `u = 0` the S frame is `states[i]` plus zero-length lines and
 the K frame is `states[i]`'s lines subdivided; at `u = 1` both equal `states[i+1]`'s segments exactly.
+
+As built:
+
+- Two functions. `StepFrame(before, after, type, step, g)` is one step at eased progress `g`;
+  `FrameAt(build, ops, tau)` clamps `tau`, returns a still frame within 1e-9 of an integer (the
+  browser's rule), and otherwise calls `StepFrame` with `g = Ease(tau − floor(tau))`. `Ease` is the
+  browser's smoothstep, `u²(3 − 2u)`.
+- A frame is a `Figure`, so `MapOntoTorus` takes it unchanged. It has no cells: the browser drew
+  cells on still frames only, and copying millions of cells per frame to then not draw them is
+  waste. A viewer that wants cells draws `states[round(tau)]`'s.
+- **One deliberate change from `app.js`.** The browser grew an S line as `mid ∓ g·(b − a)/2`; here
+  each end is pulled toward the midpoint by `1 − g`. Same line, but at `g = 1` the pull is exactly
+  zero, so the last frame of a step is the next state to the bit; the browser's form misses `a` and
+  `b` by an ulp, and with it 9 of the gate's checks fail (measured). The K apex needed no change:
+  `1 · kBumpHeight · dy` is `kBumpHeight · dy` exactly.
+- Frame order and ages are `after`'s: K emits `a–P, P–V, V–Q, Q–b` as `Koch()` does, so ages stay
+  parallel to segments and the torus strips keep their colours through a step.
+
+Gated on four builds (both step kinds, both cell kinds, `into_solid`, n = 3, 4, 5, 6): both ends of
+every step as above, the K pieces collinear and summing to the original at `g = 0`, every integer
+`tau` a still frame, clamping, and continuity -- the largest endpoint move between 200 frames per
+step is 0.0022, under the 0.0075 smoothstep bound.
 
 ## Stage 4 — the viewer, in torus-geodesics
 

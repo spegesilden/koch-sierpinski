@@ -41,6 +41,14 @@ things that were already considered.
   linking it. The two must agree: `TorusPoint` is `tg::Embed` on a symmetric surface. Non-symmetric
   surfaces need torus-geodesics' own machinery, and that part will live there.
 
+- **An animation frame is a Figure, and the last frame of a step is the next state exactly.** Frames
+  reuse the type everything else takes, so the torus map and any viewer need nothing new. The
+  browser's S growth `mid ∓ g·(b − a)/2` was rewritten as ends pulled toward the midpoint by `1 − g`
+  so that `g = 1` lands on the next state to the bit rather than within an ulp; a viewer that
+  switches from the last in-between frame to the still frame then shows no flicker, and the test can
+  say `==`. Frames carry no cells, as the browser drew none while a step was in progress.
+  (`PLAN.md`, stage 3)
+
 - **Tests and tools build only at top level.** When torus-geodesics includes this with
   `add_subdirectory`, it gets `ks::core` and nothing else -- no `ks_*` tests in its `ctest`, no
   `ks_svg` in its build. `KS_BUILD_TESTS` and `KS_BUILD_TOOLS` turn them on from a parent.

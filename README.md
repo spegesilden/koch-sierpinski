@@ -88,6 +88,19 @@ target_link_libraries(my_target PRIVATE ks::core)
 The tests and `ks_svg` only build when this is the top-level project; turn them on with
 `-DKS_BUILD_TESTS=ON` / `-DKS_BUILD_TOOLS=ON`.
 
+## Animation
+
+Each step can be animated on its own: an S grows its new lines out from their midpoints, a K raises
+every bump from its segment. `ks/animate.hpp` gives the figure at any fractional step τ in
+[0, `Done()`], eased with smoothstep, as an ordinary `Figure`:
+
+```cpp
+ks::Figure frame = ks::FrameAt(b, ops.ops, 2.4);   // 40% of the way through step 3
+```
+
+At whole τ it is that state; the last in-between frame of a step equals the next state exactly.
+Frames have no cells. Since a frame is a `Figure`, `MapOntoTorus` puts it on the torus as it is.
+
 ## On a torus
 
 `ks/torus.hpp` draws a figure on a torus of revolution through **conformal** coordinates, so every
@@ -115,9 +128,9 @@ ks::SurfaceFigure s = ks::MapOntoTorus(f, t, p);    // strip i: points[starts[i]
 
 ```
 CMakeLists.txt      the build; core/, tools/ and tests/ each have their own
-core/include/ks/    the public headers: model.hpp, torus.hpp
+core/include/ks/    the public headers: model.hpp, torus.hpp, animate.hpp
 core/src/           the model. No I/O, no graphics, no dependencies
-tests/              check.hpp, test_model.cpp, test_reference.cpp, test_torus.cpp
+tests/              check.hpp and one test_*.cpp per header, plus test_reference.cpp
 tests/reference/    the JS model's output: the oracle for the port
 tools/              ks_svg (flat SVG coloured by step), ks_torus (on a torus: SVG preview, OBJ)
 docs/DECISIONS.md   decisions made or reversed, and why

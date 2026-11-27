@@ -32,7 +32,8 @@ file I/O.
     PLAN.md           the stage order. Follow it.
     core/             the model.
       include/ks/     the public headers. model.hpp is the figure; torus.hpp puts it on a torus
-                      through conformal coordinates (stage 2a). Includes read `ks/model.hpp`.
+                      through conformal coordinates (stage 2a); animate.hpp is the figure at a
+                      fractional step, for animation (stage 3). Includes read `ks/model.hpp`.
       src/            the sources.
     tests/            check.hpp is the whole framework; one main() per test, added with
                       ks_add_test() in tests/CMakeLists.txt.
