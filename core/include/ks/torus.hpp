@@ -10,7 +10,7 @@
 // figure survives: a Koch bump is still a 60-degree triangle on the surface, a Sierpinski copy keeps
 // its shape, and only the size changes from place to place (docs/DECISIONS.md, "On the torus").
 //
-// The torus is torus-geodesics' chart, symmetric case, so the points agree with tg::Embed:
+// The torus is torus-viewer's chart, symmetric case, so the points agree with tg::Embed:
 //
 //     X(u, v) = ( rho cos v, rho sin v, a sin u ),   rho = R + a cos u
 //

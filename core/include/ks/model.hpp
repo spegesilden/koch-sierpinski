@@ -6,7 +6,7 @@
 #include <vector>
 
 // Koch / Sierpinski model: pure functions, no windowing, no graphics, no file I/O -- the same rule
-// as torus-geodesics' core/, so this library can be linked into it or into a test directly.
+// as torus-viewer's core/, so this library can be linked into it or into a test directly.
 //
 // A figure is two lists: the line SEGMENTS that are drawn, and CELLS (polygons and triangles)
 // that are only bookkeeping for the Sierpinski step. See README.md, "The two steps".

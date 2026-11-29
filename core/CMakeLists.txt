@@ -1,5 +1,5 @@
 # The model. No windowing, no graphics, no file I/O, no dependencies -- every test links this
-# directly, and so does torus-geodesics (CLAUDE.md, "The one structural rule").
+# directly, and so does torus-viewer (CLAUDE.md, "The one structural rule").
 add_library(ks_core STATIC
   src/model.cpp
   src/torus.cpp

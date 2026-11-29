@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.16)
 project(koch_sierpinski LANGUAGES CXX)
 
-# The same settings as torus-geodesics, so this tree can be pulled into it with
+# The same settings as torus-viewer, so this tree can be pulled into it with
 # add_subdirectory() and compile under its rules unchanged.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Top level means someone ran cmake on this directory itself; otherwise a parent project such as
-# torus-geodesics included it, and it wants the library and nothing else -- not our tests in its
+# torus-viewer included it, and it wants the library and nothing else -- not our tests in its
 # ctest, not our tools in its build directory.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   set(KS_TOP_LEVEL ON)

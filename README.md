@@ -5,7 +5,7 @@ sequence such as `SKK` for the first iteration and `SK` for every later one, pic
 polygon, and get the figure after every step: its line segments, the step each one appeared at, and
 the cells the next Sierpinski step will subdivide.
 
-It is built to be linked into [torus-geodesics](../torus-geodesics) and has no dependencies. It began
+It is built to be linked into [torus-viewer](../torus-viewer) (formerly torus-geodesics) and has no dependencies. It began
 as a browser tool; see [History](#history).
 
 ```
@@ -78,7 +78,7 @@ for (std::size_t i = 0; i < f.segments.size(); i++) {
 
 `Sierpinski()`, `Koch()`, `InitialFigure()`, `PolygonVertices()` and `ParseSequence()` are public too.
 
-From another CMake project, such as torus-geodesics:
+From another CMake project, such as torus-viewer:
 
 ```cmake
 add_subdirectory(path/to/koch-sierpinski koch-sierpinski)   # tests and tools stay off
@@ -105,7 +105,7 @@ Frames have no cells. Since a frame is a `Figure`, `MapOntoTorus` puts it on the
 
 `ks/torus.hpp` draws a figure on a torus of revolution through **conformal** coordinates, so every
 angle survives: a Koch bump is still 60° on the surface, and only the size varies, larger on the
-outside of the tube than on the inside. The torus is torus-geodesics' chart, `X = (ρ cos v, ρ sin v,
+outside of the tube than on the inside. The torus is torus-viewer's chart, `X = (ρ cos v, ρ sin v,
 a sin u)` with ρ = R + a cos u, and
 
     w(u) = 2a/√(R²−a²) · atan( √((R−a)/(R+a)) · tan(u/2) )
