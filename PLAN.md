@@ -127,6 +127,14 @@ the symmetric torus only.
 Built in torus-geodesics, so its `PLAN.md` gets the stage and this one only points there: **done there
 as its stage 79** (`app/figure.hpp`).
 
+## Stage 4b — a flat viewer here (done)
+
+Asked for after stage 5's bump shape: a 2D, interactive view, standalone. `tools/ks_view` (SDL3,
+OpenGL 3.3, Dear ImGui vendored in `third_party/`), with stage 4's controls plus the bump shape.
+Built after stage 5's Koch half; numbered 4b because it is stage 4's viewer, flat. No gate of its
+own -- it draws `Build` and `FrameAt` and computes nothing -- and it was checked by running it.
+`docs/DECISIONS.md`, "A flat viewer here".
+
 ## Stage 5 — the demos (second wing)
 
 Not on the path to torus-geodesics; ported only if wanted.

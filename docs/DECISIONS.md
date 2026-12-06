@@ -57,6 +57,14 @@ things that were already considered.
   entry above says to decide first; keeping the branch costs one comparison. `test_model` checks the
   two agree to 1e-12 next to the defaults. (`PLAN.md`, stage 5)
 
+- **A flat viewer here, as well as the torus one there.** Stage 4 put the viewer in torus-viewer,
+  on the torus. A flat, interactive view was then asked for, standalone, and it lives in `tools/`
+  as `ks_view` rather than as a flat mode in torus-viewer's panel: the plane is where a shape is
+  easiest to judge, and a small program here starts in a moment. Its cost is this repo's first
+  dependencies, kept to that one target: SDL3 and libepoxy are optional (`ks_view` is skipped
+  without them), Dear ImGui is vendored as torus-viewer vendors it, and `core/` and anything a
+  parent project gets are unchanged. Not a web page: the JavaScript stays gone.
+
 - **Tests and tools build only at top level.** When torus-geodesics includes this with
   `add_subdirectory`, it gets `ks::core` and nothing else -- no `ks_*` tests in its `ctest`, no
   `ks_svg` in its build. `KS_BUILD_TESTS` and `KS_BUILD_TOOLS` turn them on from a parent.

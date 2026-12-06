@@ -5,7 +5,7 @@ sequence such as `SKK` for the first iteration and `SK` for every later one, pic
 polygon, and get the figure after every step: its line segments, the step each one appeared at, and
 the cells the next Sierpinski step will subdivide.
 
-It is built to be linked into [torus-viewer](../torus-viewer) (formerly torus-geodesics) and has no dependencies. It began
+It is built to be linked into [torus-viewer](../torus-viewer) (formerly torus-geodesics) and the library has no dependencies. It began
 as a browser tool; see [History](#history).
 
 ```
@@ -13,7 +13,20 @@ cmake -S . -B build
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ./build/tools/ks_svg --first K --nth SK --iterations 3 --cells -o koch.svg
+./build/tools/ks_view
 ```
+
+## The viewer
+
+`ks_view` is the figure in a window, flat and interactive: polygon sides, ρ (or touching), the two
+sequences and the presets, iterations, `into_solid`, the Koch bump's shape, play / pause / loop /
+speed and a step scrubber, colour by step and cells. Drag to pan, wheel to zoom, `f` to fit, space
+to play. A build that takes over 50 ms makes the sliders rebuild when let go instead of while
+dragging.
+
+It is the one target with dependencies -- SDL3, libepoxy (both found by pkg-config) and Dear ImGui,
+vendored in `third_party/` -- and is skipped, with a message, when they are missing. The library
+does not depend on any of them. torus-viewer draws the same figure on a torus.
 
 ## The two steps
 
@@ -142,7 +155,9 @@ core/include/ks/    the public headers: model.hpp, torus.hpp, animate.hpp
 core/src/           the model. No I/O, no graphics, no dependencies
 tests/              check.hpp and one test_*.cpp per header, plus test_reference.cpp
 tests/reference/    the JS model's output: the oracle for the port
-tools/              ks_svg (flat SVG coloured by step), ks_torus (on a torus: SVG preview, OBJ)
+tools/              ks_svg (flat SVG coloured by step), ks_torus (on a torus: SVG preview, OBJ),
+                    ks_view (the flat figure in a window, interactive)
+third_party/        Dear ImGui, for ks_view only
 docs/DECISIONS.md   decisions made or reversed, and why
 PLAN.md             the stage order
 CLAUDE.md           working rules for this repo
@@ -158,7 +173,7 @@ ported to C++ and the JavaScript deleted at `2e95351`. Everything is still in gi
 git show 2e95351^:src/app.js
 ```
 
-The viewer is in torus-viewer. Of the demos, the Koch explorer's bump shape is `ks::KochShape`; the
+The viewer is `ks_view` here, flat, and torus-viewer's panel, on the torus. Of the demos, the Koch explorer's bump shape is `ks::KochShape`; the
 Sierpinski explorer has no C++ equivalent yet (`PLAN.md`, stage 5).
 
 No license has been chosen yet.

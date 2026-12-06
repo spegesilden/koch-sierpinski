@@ -13,7 +13,8 @@ file before touching anything.
 
 Figures for **torus-geodesics** (`../torus-geodesics`), which links `ks::core` through
 `add_subdirectory`. This repo is the model and its tests; the picture people look at is drawn in the
-torus project, not here. `tools/ks_svg` exists to see a figure without it.
+torus project, not here. `tools/ks_svg` and `tools/ks_view` (flat, in a window) exist to see a
+figure without it.
 
 ## The one structural rule
 
@@ -26,7 +27,9 @@ file I/O.
 
 ## Layout
 
-    CMakeLists.txt    the build. C++17, no dependencies. Tests and tools build only when this is the
+    CMakeLists.txt    the build. C++17. The library and tests have no dependencies; only
+                      tools/ks_view does (SDL3, libepoxy, third_party/'s Dear ImGui), and it is
+                      skipped when they are missing. Tests and tools build only when this is the
                       top-level project (KS_BUILD_TESTS / KS_BUILD_TOOLS), so a parent project gets
                       the library and nothing else.
     PLAN.md           the stage order. Follow it.
@@ -39,7 +42,8 @@ file I/O.
                       ks_add_test() in tests/CMakeLists.txt.
       reference/      the JS model's output. The oracle -- see below.
     tools/            ks_svg: a sequence as flat SVG. ks_torus: on a torus, as an SVG preview or
-                      an OBJ for f3d / Blender.
+                      an OBJ for f3d / Blender. ks_view: the flat figure in a window, interactive.
+    third_party/      Dear ImGui, byte-identical to torus-viewer's copy. For ks_view only.
     docs/DECISIONS.md decisions that were made, reversed or narrowed, and why.
 
 ## This was a JavaScript tool
