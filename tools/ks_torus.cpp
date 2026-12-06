@@ -21,17 +21,22 @@
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
+constexpr double kDegree = kPi / 180;
 
 void Usage() {
   std::fprintf(stderr,
                "usage: ks_torus [--first SEQ] [--nth SEQ[|SEQ...]] [--iterations N] [--sides N]\n"
-               "                [--rho R] [--into-solid]\n"
+               "                [--rho R] [--into-solid] [--cut R] [--cut-at S] [--tilt DEG] [--apex H]\n"
                "                [--R 2] [--a 1] [--at-u DEG] [--at-v DEG] [--angle DEG]\n"
                "                [--size F] [--copies N] [--elevation DEG] [--azimuth DEG]\n"
                "                [-o preview.svg] [--obj figure.obj]\n"
                "--at-u 0 is the outer equator, 180 the inner. --size is the figure's diameter as a\n"
                "fraction of the tube's conformal height (default 0.5). --copies repeats it evenly\n"
-               "around the ring.\n");
+               "around the ring.\n"
+               "Koch bump: --cut R (removed piece, fraction of the segment, default 1/3),\n"
+               "  --cut-at S (0 at the start .. 1 at the end, default 0.5), --tilt DEG (apex\n"
+               "  leaning from straight out, + toward the end), --apex H (apex height over the\n"
+               "  removed piece, default 0.866 = equilateral)\n");
 }
 
 struct Item {
@@ -48,6 +53,7 @@ int main(int argc, char** argv) {
   int iterations = 3, sides = 3, copies = 1;
   double rho = -1, at_u = 0, at_v = 0, angle = 0, size = 0.5, elevation = 35, azimuth = 0;
   ks::Torus torus{2, 1};
+  ks::KochShape koch;
   bool into_solid = false;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
@@ -64,6 +70,10 @@ int main(int argc, char** argv) {
     else if (a == "--sides") sides = std::atoi(value());
     else if (a == "--rho") rho = std::atof(value());
     else if (a == "--into-solid") into_solid = true;
+    else if (a == "--cut") koch.cut = std::atof(value());
+    else if (a == "--cut-at") koch.cut_at = std::atof(value());
+    else if (a == "--tilt") koch.tilt = std::atof(value()) * kDegree;
+    else if (a == "--apex") koch.apex = std::atof(value());
     else if (a == "--R") torus.R = std::atof(value());
     else if (a == "--a") torus.a = std::atof(value());
     else if (a == "--at-u") at_u = std::atof(value());
@@ -88,13 +98,17 @@ int main(int argc, char** argv) {
     Usage();
     return 2;
   }
+  if (const std::string bad = ks::KochShapeError(koch); !bad.empty()) {
+    std::fprintf(stderr, "%s\n", bad.c_str());
+    return 2;
+  }
   if (rho <= 0) rho = ks::TouchingRho(sides);
   const ks::OpsResult ops = ks::MakeOps(first, nth, iterations);
   if (!ops.error.empty()) {
     std::fprintf(stderr, "%s\n", ops.error.c_str());
     return 2;
   }
-  const ks::BuildResult b = ks::Build(ops.ops, into_solid, sides, rho);
+  const ks::BuildResult b = ks::Build(ops.ops, into_solid, sides, rho, koch);
   const ks::Figure& f = b.states.back();
 
   const double W = ks::ConformalPeriod(torus), deg = kPi / 180;

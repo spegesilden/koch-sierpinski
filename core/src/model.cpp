@@ -95,7 +95,37 @@ Figure Sierpinski(const Figure& f, int step, bool into_solid, double rho) {
   return g;
 }
 
-Figure Koch(const Figure& f, int step) {
+std::string KochShapeError(const KochShape& k) {
+  if (!(k.cut > 0 && k.cut < 1)) return "the cut must be between 0 and 1";
+  if (!(k.cut_at >= 0 && k.cut_at <= 1)) return "the cut's position must be from 0 to 1";
+  if (!(std::abs(k.tilt) < kPi / 2)) return "the tilt must be less than 90 degrees either way";
+  if (!(k.apex > 0)) return "the apex height must be greater than 0";
+  return "";
+}
+
+Bump KochBump(Point a, Point b, const KochShape& k, double g) {
+  const double dx = b.x - a.x, dy = b.y - a.y;
+  if (k.Classic()) {
+    // The original arithmetic, kept to the letter: test_reference compares the JS's output with
+    // ==, and the general form below lands an ulp away (s(1 - r) is not exactly 1/3). With g = 1,
+    // g * kBumpHeight * dy is kBumpHeight * dy exactly, as Koch() always computed it.
+    return {{a.x + dx / 3, a.y + dy / 3},
+            {a.x + 2 * dx / 3, a.y + 2 * dy / 3},
+            {(a.x + b.x) / 2 - g * kBumpHeight * dy,  // left normal = (-dy, dx)
+             (a.y + b.y) / 2 + g * kBumpHeight * dx}};
+  }
+  // Fractions of a -> b. P and Q along it; V is M plus `apex * cut` (|P-Q| over L) along the left
+  // normal (-dy, dx) turned by `tilt` toward the direction (dx, dy). Neither is normalised: both
+  // have length L, so the offset comes out in units of L as the fractions are.
+  const double p = k.cut_at * (1 - k.cut), q = p + k.cut, m = p + k.cut / 2;
+  const double out = g * k.apex * k.cut;
+  const double normal = out * std::cos(k.tilt), along = out * std::sin(k.tilt);
+  return {{a.x + p * dx, a.y + p * dy},
+          {a.x + q * dx, a.y + q * dy},
+          {a.x + m * dx - normal * dy + along * dx, a.y + m * dy + normal * dx + along * dy}};
+}
+
+Figure Koch(const Figure& f, int step, const KochShape& k) {
   const std::size_t n = f.segments.size();
   Figure g;
   g.sides = f.sides;
@@ -106,14 +136,13 @@ Figure Koch(const Figure& f, int step) {
   g.triangles.assign(f.triangles.begin(), f.triangles.end());
   for (std::size_t i = 0; i < n; i++) {
     const Point a = f.segments[i].a, b = f.segments[i].b;
-    const double dx = b.x - a.x, dy = b.y - a.y;
-    const Point p{a.x + dx / 3, a.y + dy / 3}, q{a.x + 2 * dx / 3, a.y + 2 * dy / 3};
-    const Point v{(a.x + b.x) / 2 - kBumpHeight * dy,  // left normal = (-dy, dx)
-                  (a.y + b.y) / 2 + kBumpHeight * dx};
+    const auto [p, q, v] = KochBump(a, b, k);
     g.segments.insert(g.segments.end(), {{a, p}, {p, v}, {v, q}, {q, b}});
     const std::uint16_t old = f.ages[i];
     g.ages.insert(g.ages.end(), {old, Age(step), Age(step), old});
-    g.triangles.insert(g.triangles.end(), {p, q, v});  // its base P-Q is the deleted line
+    // Its base P-Q is the deleted line. V is on the left of P -> Q (|tilt| < 90 degrees), so
+    // P, Q, V is counter-clockwise, as every cell is.
+    g.triangles.insert(g.triangles.end(), {p, q, v});
   }
   g.first_new = g.segments.size();
   return g;
@@ -171,8 +200,10 @@ OpsResult MakeOps(const std::string& first, const std::string& nth, int iteratio
   return r;
 }
 
-BuildResult Build(const std::vector<Op>& ops, bool into_solid, int n, double rho) {
+BuildResult Build(const std::vector<Op>& ops, bool into_solid, int n, double rho,
+                  const KochShape& k) {
   BuildResult r;
+  r.koch = k;
   r.states.push_back(InitialFigure(n));
   for (std::size_t i = 0; i < ops.size(); i++) {
     const Figure& f = r.states.back();
@@ -190,7 +221,7 @@ BuildResult Build(const std::vector<Op>& ops, bool into_solid, int n, double rho
         r.capped = true;
         break;
       }
-      r.states.push_back(Koch(f, step));
+      r.states.push_back(Koch(f, step, k));
     }
   }
   return r;

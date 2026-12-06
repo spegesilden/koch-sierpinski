@@ -4,7 +4,8 @@
 // continuously, and FrameAt lands on still frames at integers and clamps outside [0, Done()].
 //
 // Run over a build that has both kinds of step, both kinds of cell, into_solid and a non-triangle,
-// so the S frames grow lines on polygons and on triangles.
+// so the S frames grow lines on polygons and on triangles; and each with a skew Koch bump too, so
+// FrameAt is seen to animate the shape the build was made with.
 
 #include <algorithm>
 #include <cmath>
@@ -60,12 +61,12 @@ void CheckEnds(const BuildResult& b, const std::vector<Op>& ops) {
     const int step = static_cast<int>(i + 1);
 
     // g = 1: the next state, to the bit
-    const Figure one = StepFrame(before, after, type, step, 1);
+    const Figure one = StepFrame(before, after, type, step, 1, b.koch);
     CHECK(SameSegments(one, after));
     CHECK(one.first_new == after.first_new);
 
     // g = 0
-    const Figure zero = StepFrame(before, after, type, step, 0);
+    const Figure zero = StepFrame(before, after, type, step, 0, b.koch);
     CHECK(zero.segments.size() == after.segments.size() && zero.ages == after.ages);
     if (type == 'S') {
       bool old_kept = true;
@@ -138,9 +139,14 @@ int main() {
        {std::tuple<const char*, const char*, int, int, bool>{"SK", "SK", 3, 3, false},
         {"K", "SK|KS", 3, 5, true}, {"S", "S", 3, 4, false}, {"SKK", "SK", 2, 6, false}}) {
     const OpsResult o = MakeOps(first, nth, iterations);
-    const BuildResult b = Build(o.ops, solid, n, TouchingRho(n));
-    CheckEnds(b, o.ops);
-    CheckFrameAt(b, o.ops);
+    // Each build twice: the classic bump, and a skew one (stage 5) -- every apex travels at most
+    // apex * cut = 0.63 of a side, so the continuity bound below still holds.
+    const KochShape skew{0.45, 0.2, 35 * 3.14159265358979323846 / 180, 1.4};
+    for (const KochShape& k : {KochShape{}, skew}) {
+      const BuildResult b = Build(o.ops, solid, n, TouchingRho(n), k);
+      CheckEnds(b, o.ops);
+      CheckFrameAt(b, o.ops);
+    }
   }
   return test::Finish();
 }

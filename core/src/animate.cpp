@@ -8,7 +8,8 @@ namespace ks {
 
 double Ease(double u) { return u * u * (3 - 2 * u); }
 
-Figure StepFrame(const Figure& before, const Figure& after, char type, int step, double g) {
+Figure StepFrame(const Figure& before, const Figure& after, char type, int step, double g,
+                 const KochShape& k) {
   Figure out;
   out.sides = after.sides;
   const auto age = static_cast<std::uint16_t>(step);
@@ -29,16 +30,14 @@ Figure StepFrame(const Figure& before, const Figure& after, char type, int step,
     }
     return out;
   }
-  // K, as Koch() computes it with the apex height scaled by g. g * kBumpHeight * dy with g = 1 is
-  // kBumpHeight * dy exactly, so g = 1 reproduces Koch() to the bit.
+  // K, through the same KochBump that Koch() calls, with the apex offset scaled by g; at g = 1 the
+  // scale is exactly 1, so the frame is Koch()'s to the bit.
   const std::size_t n = before.segments.size();
   out.segments.reserve(4 * n);
   out.ages.reserve(4 * n);
   for (std::size_t i = 0; i < n; i++) {
     const Point a = before.segments[i].a, b = before.segments[i].b;
-    const double dx = b.x - a.x, dy = b.y - a.y;
-    const Point p{a.x + dx / 3, a.y + dy / 3}, q{a.x + 2 * dx / 3, a.y + 2 * dy / 3};
-    const Point v{(a.x + b.x) / 2 - g * kBumpHeight * dy, (a.y + b.y) / 2 + g * kBumpHeight * dx};
+    const auto [p, q, v] = KochBump(a, b, k, g);
     out.segments.insert(out.segments.end(), {{a, p}, {p, v}, {v, q}, {q, b}});
     const std::uint16_t old = before.ages[i];
     out.ages.insert(out.ages.end(), {old, age, age, old});
@@ -62,7 +61,7 @@ Figure FrameAt(const BuildResult& b, const std::vector<Op>& ops, double tau) {
   }
   const auto i = static_cast<std::size_t>(std::floor(tau));
   return StepFrame(b.states[i], b.states[i + 1], ops[i].type, static_cast<int>(i + 1),
-                   Ease(tau - std::floor(tau)));
+                   Ease(tau - std::floor(tau)), b.koch);
 }
 
 }  // namespace ks

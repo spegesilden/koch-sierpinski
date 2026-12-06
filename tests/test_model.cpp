@@ -1,6 +1,7 @@
 // The model (ks/model.hpp): segment and cell counts for the presets, sequence parsing, the
 // n-flake ratio, the polygon, the Koch bump's geometry and the size caps. A port of the JS
-// test/model.test.js, with the same expected numbers.
+// test/model.test.js, with the same expected numbers -- and the shaped Koch bump (stage 5), which
+// the JS model never had.
 
 #include <cmath>
 #include <cstdio>
@@ -112,6 +113,76 @@ void CheckKochBump() {
   CHECK(f.TriangleCount() == 3);
 }
 
+/// A skew bump on (0,0) -> (1,0), worked by hand: the gaps share 1 - cut = 0.6 as 1:3, so P = 0.15
+/// and Q = 0.55; M = 0.35; the apex is 0.9 * 0.4 = 0.36 from M, 30 degrees from straight up toward
+/// b, so V = M + 0.36 (sin 30, cos 30).
+void CheckSkewBump() {
+  const double deg = 3.14159265358979323846 / 180;
+  const KochShape k{0.4, 0.25, 30 * deg, 0.9};
+  CHECK(!k.Classic() && KochShapeError(k).empty());
+  const Bump b = KochBump({0, 0}, {1, 0}, k);
+  CHECK_NEAR(b.p.x, 0.15, 1e-15);
+  CHECK_NEAR(b.q.x, 0.55, 1e-15);
+  CHECK(b.p.y == 0 && b.q.y == 0);
+  CHECK_NEAR(b.v.x, 0.35 + 0.18, 1e-15);
+  CHECK_NEAR(b.v.y, 0.36 * std::cos(30 * deg), 1e-15);
+
+  // Not tied to the x axis: the same bump on a rotated, scaled, moved segment is the same shape.
+  const Point a{2, -1}, e{2 - 3 * 0.6, -1 + 3 * 0.8};  // length 3, direction (-0.6, 0.8)
+  const Bump r = KochBump(a, e, k);
+  CHECK_NEAR(Dist(a, r.p), 3 * 0.15, 1e-14);
+  CHECK_NEAR(Dist(r.p, r.q), 3 * 0.4, 1e-14);
+  CHECK_NEAR(Dist(r.p, r.v), 3 * Dist(b.p, b.v), 1e-14);
+  CHECK_NEAR(Dist(r.v, r.q), 3 * Dist(b.v, b.q), 1e-14);
+  // ... and on the left: (e - a) x (v - a) > 0
+  CHECK((e.x - a.x) * (r.v.y - a.y) - (e.y - a.y) * (r.v.x - a.x) > 0);
+
+  // The general arithmetic is the classic curve to rounding, a hair away from the defaults.
+  KochShape near;
+  near.cut_at = 0.5 + 1e-13;
+  const Bump c = KochBump({0, 0}, {1, 0}, KochShape{}), d = KochBump({0, 0}, {1, 0}, near);
+  CHECK(KochShape{}.Classic() && !near.Classic());
+  CHECK_NEAR(Dist(c.p, d.p) + Dist(c.q, d.q) + Dist(c.v, d.v), 0, 1e-12);
+
+  // cut_at 0 and 1 put the removed piece at either end.
+  CHECK(KochBump({0, 0}, {1, 0}, {0.4, 0, 0, 1}).p.x == 0);
+  CHECK_NEAR(KochBump({0, 0}, {1, 0}, {0.4, 1, 0, 1}).q.x, 1, 1e-15);
+}
+
+void CheckSkewBuild() {
+  const double deg = 3.14159265358979323846 / 180;
+  const KochShape k{0.25, 0.7, -40 * deg, 1.3};
+  const OpsResult o = MakeOps("K", "SK", 3);
+  const BuildResult skew = Build(o.ops, false, 3, 0.5, k), plain = Build(o.ops, false, 3, 0.5);
+  CHECK(skew.koch.cut == 0.25 && plain.koch.Classic());
+  // The shape moves points, never the counts or the ages.
+  CHECK(skew.Done() == plain.Done());
+  for (std::size_t i = 0; i <= skew.Done(); i++) {
+    CHECK(skew.states[i].segments.size() == plain.states[i].segments.size());
+    CHECK(skew.states[i].CellCount() == plain.states[i].CellCount());
+    CHECK(skew.states[i].ages == plain.states[i].ages);
+  }
+  // Every cell stays counter-clockwise, which the Sierpinski step's hole side relies on.
+  for (const Figure& f : skew.states)
+    for (std::size_t t = 0; t < f.triangles.size(); t += 3) {
+      const Point a = f.triangles[t], b = f.triangles[t + 1], c = f.triangles[t + 2];
+      CHECK((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0);
+    }
+}
+
+void CheckKochShapeErrors() {
+  const double half = 3.14159265358979323846 / 2;
+  CHECK(KochShapeError({}).empty());
+  CHECK(!KochShapeError({0, 0.5, 0, 1}).empty());
+  CHECK(!KochShapeError({1, 0.5, 0, 1}).empty());
+  CHECK(!KochShapeError({0.3, -0.1, 0, 1}).empty());
+  CHECK(!KochShapeError({0.3, 1.1, 0, 1}).empty());
+  CHECK(!KochShapeError({0.3, 0.5, half, 1}).empty());
+  CHECK(!KochShapeError({0.3, 0.5, -half, 1}).empty());
+  CHECK(!KochShapeError({0.3, 0.5, 0, 0}).empty());
+  CHECK(!KochShapeError({0.3, 0.5, 0, std::nan("")}).empty());
+}
+
 void CheckIntoSolidReversesNewLines() {
   const Figure base = InitialFigure(3);
   const Figure hole = Sierpinski(base, 1, false, 0.5), solid = Sierpinski(base, 1, true, 0.5);
@@ -137,6 +208,9 @@ int main() {
   CheckTouchingRho();
   CheckPolygon();
   CheckKochBump();
+  CheckSkewBump();
+  CheckSkewBuild();
+  CheckKochShapeErrors();
   CheckIntoSolidReversesNewLines();
   CheckCaps();
   return test::Finish();

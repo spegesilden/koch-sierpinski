@@ -1,7 +1,7 @@
 // Command-line front end: build a sequence and write the final figure as SVG.
 //
 //     ks_svg [--first SKK] [--nth SK] [--iterations 3] [--sides 3] [--rho R] [--into-solid]
-//            [--cells] [--light] [-o out.svg]
+//            [--cut R] [--cut-at S] [--tilt DEG] [--apex H] [--cells] [--light] [-o out.svg]
 //
 // Lines are coloured by the step that created them, on black (white with --light, for print).
 // Writes to stdout without -o.
@@ -17,11 +17,18 @@
 
 namespace {
 
+constexpr double kDegree = 3.14159265358979323846 / 180;
+
 void Usage() {
   std::fprintf(stderr,
                "usage: ks_svg [--first SEQ] [--nth SEQ[|SEQ...]] [--iterations N] [--sides N]\n"
                "              [--rho R] [--into-solid] [--cells] [--light] [-o FILE]\n"
-               "defaults: --first SK --nth SK --iterations 3 --sides 3 --rho <touching ratio>\n");
+               "              [--cut R] [--cut-at S] [--tilt DEG] [--apex H]\n"
+               "defaults: --first SK --nth SK --iterations 3 --sides 3 --rho <touching ratio>\n"
+               "Koch bump: --cut R (removed piece, fraction of the segment, default 1/3),\n"
+               "  --cut-at S (0 at the start .. 1 at the end, default 0.5), --tilt DEG (apex\n"
+               "  leaning from straight out, + toward the end), --apex H (apex height over the\n"
+               "  removed piece, default 0.866 = equilateral)\n");
 }
 
 }  // namespace
@@ -30,6 +37,7 @@ int main(int argc, char** argv) {
   std::string first = "SK", nth = "SK", out;
   int iterations = 3, sides = 3;
   double rho = -1;
+  ks::KochShape koch;
   bool into_solid = false, cells = false, light = false;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
@@ -46,6 +54,10 @@ int main(int argc, char** argv) {
     else if (a == "--sides") sides = std::atoi(value());
     else if (a == "--rho") rho = std::atof(value());
     else if (a == "--into-solid") into_solid = true;
+    else if (a == "--cut") koch.cut = std::atof(value());
+    else if (a == "--cut-at") koch.cut_at = std::atof(value());
+    else if (a == "--tilt") koch.tilt = std::atof(value()) * kDegree;
+    else if (a == "--apex") koch.apex = std::atof(value());
     else if (a == "--cells") cells = true;
     else if (a == "--light") light = true;
     else if (a == "-o") out = value();
@@ -58,6 +70,10 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "--sides must be 3..12\n");
     return 2;
   }
+  if (const std::string bad = ks::KochShapeError(koch); !bad.empty()) {
+    std::fprintf(stderr, "%s\n", bad.c_str());
+    return 2;
+  }
   if (rho <= 0) rho = ks::TouchingRho(sides);
 
   const ks::OpsResult ops = ks::MakeOps(first, nth, iterations);
@@ -65,7 +81,7 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "%s\n", ops.error.c_str());
     return 2;
   }
-  const ks::BuildResult b = ks::Build(ops.ops, into_solid, sides, rho);
+  const ks::BuildResult b = ks::Build(ops.ops, into_solid, sides, rho, koch);
   const ks::Figure& f = b.states.back();
   std::fprintf(stderr, "%zu of %zu steps, %zu segments, %zu cells%s\n", b.Done(), ops.ops.size(),
                f.segments.size(), f.CellCount(), b.capped ? " (stopped at the size cap)" : "");

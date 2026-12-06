@@ -49,6 +49,14 @@ things that were already considered.
   say `==`. Frames carry no cells, as the browser drew none while a step was in progress.
   (`PLAN.md`, stage 3)
 
+- **The classic Koch bump keeps its own arithmetic.** `KochBump` has two branches: the general
+  shape (`P = a + s(1 − r)·d`, `V = M + h·r·(cos θ·n + sin θ·d)`) and, when the shape is exactly the
+  defaults, the original `a + d/3`, `a + 2d/3`, `mid + (√3/6)·n`. One formula would be simpler, but
+  `0.5 · (1 − 1/3)` is not `1/3` to the bit, so the general form puts the classic curve an ulp off
+  and `test_reference`'s `==` fails. The alternative was a tolerance there, which is the thing the
+  entry above says to decide first; keeping the branch costs one comparison. `test_model` checks the
+  two agree to 1e-12 next to the defaults. (`PLAN.md`, stage 5)
+
 - **Tests and tools build only at top level.** When torus-geodesics includes this with
   `add_subdirectory`, it gets `ks::core` and nothing else -- no `ks_*` tests in its `ctest`, no
   `ks_svg` in its build. `KS_BUILD_TESTS` and `KS_BUILD_TOOLS` turn them on from a parent.

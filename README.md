@@ -29,6 +29,16 @@ polygons) that are only bookkeeping.
   third as its base. The bump goes to the **left** of the segment's direction; the starting polygon is
   traversed clockwise so "left" is outward.
 
+The bump can be any triangle, not just the equilateral one on the middle third: `ks::KochShape`
+sets how much is cut out (`cut`, default 1/3), where along the segment (`cut_at`, default 1/2),
+which way the apex leans (`tilt`, from straight out, positive toward the segment's end) and how far
+out it is (`apex`, as a fraction of the cut piece, default √3/2). Pass it to `Build`, or to the tools
+as `--cut`, `--cut-at`, `--tilt DEG` and `--apex`:
+
+```
+./build/tools/ks_svg --first K --nth K --iterations 4 --cut 0.4 --cut-at 0.35 --tilt 25 --apex 0.9 -o skew.svg
+```
+
 Bumps on interior lines (the ones S adds) go into the hole by default, because every S line is directed
 with the hole on its left. `into_solid` sends them into the solid copies instead.
 
@@ -148,6 +158,7 @@ ported to C++ and the JavaScript deleted at `2e95351`. Everything is still in gi
 git show 2e95351^:src/app.js
 ```
 
-The viewer and the demos have no C++ equivalent yet; `PLAN.md` has them as later stages.
+The viewer is in torus-viewer. Of the demos, the Koch explorer's bump shape is `ks::KochShape`; the
+Sierpinski explorer has no C++ equivalent yet (`PLAN.md`, stage 5).
 
 No license has been chosen yet.

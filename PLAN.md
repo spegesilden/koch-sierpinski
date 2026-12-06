@@ -133,8 +133,33 @@ Not on the path to torus-geodesics; ported only if wanted.
 
 | port | from | notes |
 |---|---|---|
-| generalised Koch step | `demos/koch-explorer.html` | removed piece size r, tilt θ from the normal, apex height h, position s |
+| generalised Koch step (done) | `demos/koch-explorer.html` | removed piece size r, tilt θ from the normal, apex height h, position s |
 | Sierpinski with a moving cut | `demos/sierpinski-explorer.html` | cut position s |
 
 Their output was not extracted into `tests/reference/`. A port would need its own acceptance tests,
-for example that r = 1/3, θ = 0, h = √3/6, s = 1/2 reproduces `Koch()` exactly.
+for example that r = 1/3, θ = 0, h = √3/2, s = 1/2 reproduces `Koch()` exactly.
+
+### The generalised Koch step, as built
+
+- `ks::KochShape {cut, cut_at, tilt, apex}` is the demo's `{r, s, θ, h}`, with θ in radians. The
+  defaults are the classic curve. `Koch()`, `Build()` and `StepFrame()` take it as a last argument
+  defaulting to them, so every existing caller -- torus-viewer's included -- is unchanged.
+- `KochBump()` is the one place a bump's points are computed; `Koch()` and the animation both call
+  it, so a shaped step's last frame is still the next state to the bit.
+- The defaults run the original arithmetic, not the general form (`docs/DECISIONS.md`), so
+  `test_reference` stays `==`.
+- `BuildResult::koch` records the shape, and `FrameAt` animates with it: a viewer that passes the
+  shape to `Build` gets the animation right without passing it again.
+- `KochShapeError()` gives the ranges: 0 < cut < 1, 0 ≤ cut_at ≤ 1, |tilt| < 90°, apex > 0. Inside
+  them the apex is on the left and every cell counter-clockwise. Crossings are not checked, as the
+  demo did not.
+- `ks_svg` and `ks_torus` take `--cut`, `--cut-at`, `--tilt DEG`, `--apex`. The demo's open curve,
+  flip and dimension estimate were not ported.
+
+Gating: `test_model` (a skew bump worked by hand, the same bump on a rotated segment, the general
+form within 1e-12 of the classic, counts and ages unchanged by the shape, every cell
+counter-clockwise, the range errors), `test_animate` (every build again with a skew bump: both ends
+of each step exact, continuity), `test_reference` unchanged.
+
+Not done: the controls in torus-viewer's Koch / Sierpinski panel. That is torus-viewer's to build,
+as stage 4 was.
