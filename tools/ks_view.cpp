@@ -10,7 +10,8 @@
 // Every value is built by ks::Build and every in-between frame is ks::FrameAt's: this file only
 // draws what the model gives it and holds the controls.
 //
-// Mouse: drag to pan, wheel to zoom about the cursor. Keys: space play / pause, f fit, q quit.
+// Mouse: drag to pan, wheel to zoom about the cursor. The wheel over a slider steps its value
+// instead, a tenth as far with shift held. Keys: space play / pause, f fit, q quit.
 
 #include <SDL3/SDL.h>
 #include <epoxy/gl.h>
@@ -39,6 +40,9 @@ constexpr std::size_t kMaxDrawnCells = 300000;
 constexpr double kLiveBuildSeconds = 0.05;
 /// tau within this of an integer is a still frame -- ks::FrameAt's own threshold.
 constexpr double kStill = 1e-9;
+/// A build too slow to follow the wheel waits for it to rest this long, in seconds, rather than
+/// rebuilding at every notch.
+constexpr double kWheelRestSeconds = 0.3;
 
 /// The browser's presets, in its order (README.md, "Sequences").
 struct Preset {
@@ -97,6 +101,8 @@ struct App {
   bool fitted = false;
 
   bool redraw = true;  ///< the vertex buffers are stale
+  /// ImGui::GetTime() at which a wheeled slider's rebuild is due, or negative for none.
+  double rebuild_at = -1;
 };
 
 /// hsl(h, s, l) to RGB in [0, 1], CSS's definition, h in degrees.
@@ -139,6 +145,7 @@ void Fit(App& app, int width, int height) {
 /// Builds from `app.model`. As the browser: tau goes to the last step and playback stops. A
 /// sequence or shape that cannot be built sets `error` and keeps the previous build.
 void Rebuild(App& app) {
+  app.rebuild_at = -1;
   Model& m = app.model;
   if (m.touching) m.rho = ks::TouchingRho(m.sides);
   const ks::OpsResult ops = ks::MakeOps(m.first, m.nth, m.iterations);
@@ -288,18 +295,54 @@ struct Mesh {
   }
 };
 
-bool SliderDouble(const char* label, double* v, double lo, double hi, const char* format) {
-  return ImGui::SliderScalar(label, ImGuiDataType_Double, v, &lo, &hi, format);
+/// The wheel over the item just drawn, in notches (+ away from the user), or 0 when it is not
+/// hovered. Taking the wheel's ownership stops the same turn also scrolling the control window.
+float WheelOnItem() {
+  if (!ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY)) return 0;
+  return ImGui::GetIO().MouseWheel;
+}
+
+/// A slider that the wheel also moves, `step` per notch, or a tenth of it with shift held.
+/// Returns true when the value changed, by either.
+bool SliderDouble(const char* label, double* v, double lo, double hi, const char* format,
+                  double step) {
+  bool changed = ImGui::SliderScalar(label, ImGuiDataType_Double, v, &lo, &hi, format);
+  if (const float notches = WheelOnItem(); notches != 0) {
+    const double fine = ImGui::GetIO().KeyShift ? 0.1 : 1;
+    const double next = std::clamp(*v + notches * step * fine, lo, hi);
+    if (next != *v) *v = next, changed = true;
+  }
+  return changed;
+}
+
+/// An integer slider that the wheel also moves, one per notch. A touchpad scrolls in fractions
+/// of a notch, so they are summed per slider (in ImGui's storage, under the slider's id) until
+/// they make a whole one.
+bool SliderInt(const char* label, int* v, int lo, int hi) {
+  bool changed = ImGui::SliderInt(label, v, lo, hi);
+  if (const float notches = WheelOnItem(); notches != 0) {
+    float& rest = *ImGui::GetStateStorage()->GetFloatRef(ImGui::GetItemID(), 0);
+    rest += notches;
+    const int whole = static_cast<int>(rest);  // toward zero, so a part notch either way waits
+    rest -= static_cast<float>(whole);
+    const int next = std::clamp(*v + whole, lo, hi);
+    if (next != *v) *v = next, changed = true;
+  }
+  return changed;
 }
 
 /// The control window. Returns true when the model changed enough to rebuild.
 bool Controls(App& app) {
   Model& m = app.model;
-  // A cheap build follows a slider as it moves; an expensive one waits for it to be let go.
+  // A cheap build follows a slider as it moves; an expensive one waits for it to be let go, or,
+  // moved by the wheel (changed while not held), for the wheel to rest.
   const bool live = app.build_seconds < kLiveBuildSeconds;
-  bool rebuild = false;
+  bool rebuild = app.rebuild_at >= 0 && ImGui::GetTime() >= app.rebuild_at;
   const auto edited = [&](bool changed) {
-    if ((changed && live) || ImGui::IsItemDeactivatedAfterEdit()) rebuild = true;
+    if ((changed && live) || ImGui::IsItemDeactivatedAfterEdit())
+      rebuild = true;
+    else if (changed && !ImGui::IsItemActive())
+      app.rebuild_at = ImGui::GetTime() + kWheelRestSeconds;
   };
 
   ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
@@ -307,14 +350,14 @@ bool Controls(App& app) {
   ImGui::Begin("Koch / Sierpinski");
 
   ImGui::SeparatorText("figure");
-  edited(ImGui::SliderInt("sides", &m.sides, 3, 12));
+  edited(SliderInt("sides", &m.sides, 3, 12));
   if (ImGui::Checkbox("touching rho", &m.touching)) rebuild = true;
   ImGui::BeginDisabled(m.touching);
-  edited(SliderDouble("rho", &m.rho, 0.05, 0.95, "%.4f"));
+  edited(SliderDouble("rho", &m.rho, 0.05, 0.95, "%.4f", 0.01));
   ImGui::EndDisabled();
   edited(ImGui::InputText("first", m.first, sizeof m.first));
   edited(ImGui::InputText("every next", m.nth, sizeof m.nth));
-  edited(ImGui::SliderInt("iterations", &m.iterations, 1, 12));
+  edited(SliderInt("iterations", &m.iterations, 1, 12));
   ImGui::TextDisabled("presets");
   int on_line = 0;
   for (const Preset& p : kPresets) {
@@ -328,13 +371,13 @@ bool Controls(App& app) {
   if (ImGui::Checkbox("bumps on inner lines go into the solid", &m.into_solid)) rebuild = true;
 
   ImGui::SeparatorText("Koch bump");
-  edited(SliderDouble("cut", &m.cut, 0.02, 0.98, "%.3f"));
+  edited(SliderDouble("cut", &m.cut, 0.02, 0.98, "%.3f", 0.01));
   ImGui::SetItemTooltip("length of the removed piece, as a fraction of the segment");
-  edited(SliderDouble("cut at", &m.cut_at, 0, 1, "%.3f"));
+  edited(SliderDouble("cut at", &m.cut_at, 0, 1, "%.3f", 0.01));
   ImGui::SetItemTooltip("where the removed piece sits: 0 at the start, 1 at the end");
-  edited(SliderDouble("tilt", &m.tilt_deg, -89, 89, "%.1f deg"));
+  edited(SliderDouble("tilt", &m.tilt_deg, -89, 89, "%.1f deg", 1));
   ImGui::SetItemTooltip("the apex's lean from straight out, + toward the segment's end");
-  edited(SliderDouble("apex", &m.apex, 0.05, 2.5, "%.3f"));
+  edited(SliderDouble("apex", &m.apex, 0.05, 2.5, "%.3f", 0.01));
   ImGui::SetItemTooltip("the apex's distance from the removed piece's middle, over its length");
   if (ImGui::Button("classic")) {
     const ks::KochShape k;
@@ -349,8 +392,8 @@ bool Controls(App& app) {
   if (ImGui::Button(app.playing ? "pause" : "play")) TogglePlay(app);
   ImGui::SameLine();
   ImGui::Checkbox("loop", &app.loop);
-  SliderDouble("speed", &app.speed, 0.1, 10, "%.1f steps/s");
-  if (SliderDouble("step", &app.tau, 0, done, "%.2f")) {
+  SliderDouble("speed", &app.speed, 0.1, 10, "%.1f steps/s", 0.1);
+  if (SliderDouble("step", &app.tau, 0, done, "%.2f", 0.1)) {
     app.playing = false;
     app.redraw = true;
   }
@@ -372,6 +415,7 @@ bool Controls(App& app) {
               live ? "" : ": sliders rebuild when let go");
   if (!app.error.empty()) ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "%s", app.error.c_str());
   ImGui::TextDisabled("drag to pan, wheel to zoom, f fit, space play");
+  ImGui::TextDisabled("wheel over a slider steps it, shift for finer");
   ImGui::End();
   return rebuild;
 }
@@ -436,7 +480,8 @@ int main() {
   bool running = true;
   while (running) {
     // Idle, wait for something to happen rather than redraw the same picture at 60 Hz.
-    if (!app.playing) SDL_WaitEventTimeout(nullptr, 250);
+    // A rebuild waiting for the wheel to rest must not wait long past it.
+    if (!app.playing) SDL_WaitEventTimeout(nullptr, app.rebuild_at >= 0 ? 30 : 250);
     const ImGuiIO& io = ImGui::GetIO();
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
