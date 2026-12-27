@@ -3,8 +3,8 @@
 //     ks_view
 //
 // The browser page's controls (git show 2e95351^:index.html) and the koch explorer's bump shape
-// (PLAN.md, stage 5), drawn with SDL3, OpenGL 3.3 and Dear ImGui -- torus-viewer's stack, so
-// nothing here is new to the project. torus-viewer draws the figure ON the torus; this draws it
+// (PLAN.md, stage 5), drawn with SDL3, OpenGL 3.3 and Dear ImGui -- Song2Torus's stack, so
+// nothing here is new to the project. Song2Torus draws the figure ON the torus; this draws it
 // in the plane, which is where a shape is easiest to judge.
 //
 // Every value is built by ks::Build and every in-between frame is ks::FrameAt's: this file only

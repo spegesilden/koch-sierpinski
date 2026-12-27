@@ -1,6 +1,6 @@
 # The port's staging
 
-This repo was a browser tool and is now a C++ library for torus-geodesics (`CLAUDE.md`, "What this is
+This repo was a browser tool and is now a C++ library for Song2Torus (`CLAUDE.md`, "What this is
 for"). The stages below are the order the C++ is built in. Each keeps the rules of stage 1: `core/`
 stays free of windowing, graphics and file I/O, and `tests/reference/` is the gate.
 
@@ -36,7 +36,7 @@ Gating: `test_model`.
   every step and the whole final figure, in order. They cover n = 3, 4, 5, 6, 8, 12, the square's
   dedupe, `into_solid`, `|` patterns and a non-touching ρ.
 - `tests/test_reference.cpp` rebuilds each and compares with `==`. The port is bit-exact.
-- The build split into `core/`, `tools/`, `tests/` with `ks_add_test()`, as torus-geodesics has.
+- The build split into `core/`, `tools/`, `tests/` with `ks_add_test()`, as Song2Torus has.
 - The JS deleted at `2e95351`: `index.html`, `src/`, `demos/`, `package.json`, the node tests.
 
 Gating: `test_model`, `test_reference`.
@@ -50,7 +50,7 @@ Built before stage 3, because where the figure is drawn decided stage 4's open q
 | `core/include/ks/torus.hpp`, `core/src/torus.cpp` | — | the conformal chart and `MapOntoTorus` |
 | `tools/ks_torus.cpp` | — | SVG preview and OBJ (f3d, Blender) |
 
-- The symmetric torus in torus-geodesics' chart, `X = (ρ cos v, ρ sin v, a sin u)`, `u = 0` outer.
+- The symmetric torus in Song2Torus' chart, `X = (ρ cos v, ρ sin v, a sin u)`, `u = 0` outer.
 - `w(u) = 2a/√(R²−a²) · atan(√((R−a)/(R+a)) · tan(u/2))` makes `(w, v)` conformal: metric
   `ρ²(dw² + dv²)`. The figure is placed in that `W × 2π` rectangle (`Placement`), each segment
   subdivided, and mapped through `u(w)`. Angles survive exactly; size scales with `ρ`, so a figure
@@ -107,24 +107,24 @@ every step as above, the K pieces collinear and summing to the original at `g = 
 `tau` a still frame, clamping, and continuity -- the largest endpoint move between 200 frames per
 step is 0.0022, under the 0.0075 smoothstep bound.
 
-## Stage 4 — the viewer, in torus-geodesics (done there, stage 79)
+## Stage 4 — the viewer, in Song2Torus (done there, stage 79)
 
-The browser page's controls, in torus-geodesics' own stack (SDL3, OpenGL 3.3, Dear ImGui): polygon
+The browser page's controls, in Song2Torus' own stack (SDL3, OpenGL 3.3, Dear ImGui): polygon
 sides (3–12), ρ with a "touching" button, the two sequence fields, iterations (1–12), the presets
 listed in `README.md`, `into_solid`, colour by age, show cells, play/pause, loop, speed (0.1–10
 steps/s) and a τ scrubber. The browser drew a single colour above 300 000 segments and skipped cells
 above 300 000; with GL that limit may not be needed.
 
-**Decided:** on the surface, conformally (stage 2a, `docs/DECISIONS.md`). torus-geodesics draws
+**Decided:** on the surface, conformally (stage 2a, `docs/DECISIONS.md`). Song2Torus draws
 `MapOntoTorus`'s strips over its own torus mesh, with the controls above plus the `Placement`
 (where on the torus, size, rotation) and a copies count around the ring.
 
-Not yet handled, and torus-geodesics' to decide: its tori are not all symmetric. `R(v)`, `a(v)` and
+Not yet handled, and Song2Torus' to decide: its tori are not all symmetric. `R(v)`, `a(v)` and
 the registry's other surfaces have no closed-form conformal chart; `tg/flatten.hpp`'s harmonic map
 to the flat torus is the candidate replacement for `w(u)` there. Until then the figure is offered on
 the symmetric torus only.
 
-Built in torus-geodesics, so its `PLAN.md` gets the stage and this one only points there: **done there
+Built in Song2Torus, so its `PLAN.md` gets the stage and this one only points there: **done there
 as its stage 79** (`app/figure.hpp`).
 
 ## Stage 4b — a flat viewer here (done)
@@ -137,7 +137,7 @@ own -- it draws `Build` and `FrameAt` and computes nothing -- and it was checked
 
 ## Stage 5 — the demos (second wing)
 
-Not on the path to torus-geodesics; ported only if wanted.
+Not on the path to Song2Torus; ported only if wanted.
 
 | port | from | notes |
 |---|---|---|
@@ -151,7 +151,7 @@ for example that r = 1/3, θ = 0, h = √3/2, s = 1/2 reproduces `Koch()` exactl
 
 - `ks::KochShape {cut, cut_at, tilt, apex}` is the demo's `{r, s, θ, h}`, with θ in radians. The
   defaults are the classic curve. `Koch()`, `Build()` and `StepFrame()` take it as a last argument
-  defaulting to them, so every existing caller -- torus-viewer's included -- is unchanged.
+  defaulting to them, so every existing caller -- Song2Torus's included -- is unchanged.
 - `KochBump()` is the one place a bump's points are computed; `Koch()` and the animation both call
   it, so a shaped step's last frame is still the next state to the bit.
 - The defaults run the original arithmetic, not the general form (`docs/DECISIONS.md`), so
@@ -169,5 +169,5 @@ form within 1e-12 of the classic, counts and ages unchanged by the shape, every 
 counter-clockwise, the range errors), `test_animate` (every build again with a skew bump: both ends
 of each step exact, continuity), `test_reference` unchanged.
 
-Not done: the controls in torus-viewer's Koch / Sierpinski panel. That is torus-viewer's to build,
+Not done: the controls in Song2Torus's Koch / Sierpinski panel. That is Song2Torus's to build,
 as stage 4 was.

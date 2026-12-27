@@ -5,7 +5,7 @@ recoverable from the current text, and someone reading the code fresh will other
 things that were already considered.
 
 - **C++, not JavaScript.** The tool was a browser page. It is now a C++17 library because it is to be
-  used inside torus-geodesics, which is C++ and has a standing rule against embedding a JavaScript
+  used inside Song2Torus, which is C++ and has a standing rule against embedding a JavaScript
   engine. The JS was deleted at `2e95351` rather than kept alongside, so there is one model to
   maintain and no question of which one is right. Its output was extracted to `tests/reference/`
   first. (`CLAUDE.md`, "This was a JavaScript tool")
@@ -36,10 +36,10 @@ things that were already considered.
   geodesics, which is the deeper idea but undefined as it stands -- on a curved surface the two sides
   of a bump do not meet at one apex. Revisit if that question gets an answer. (`PLAN.md`, stage 2a)
 
-- **The torus map lives here, not in torus-geodesics.** It is closed-form for the symmetric torus and
-  needs nothing from `tg`, so `ks/torus.hpp` restates torus-geodesics' chart convention rather than
+- **The torus map lives here, not in Song2Torus.** It is closed-form for the symmetric torus and
+  needs nothing from `tg`, so `ks/torus.hpp` restates Song2Torus' chart convention rather than
   linking it. The two must agree: `TorusPoint` is `tg::Embed` on a symmetric surface. Non-symmetric
-  surfaces need torus-geodesics' own machinery, and that part will live there.
+  surfaces need Song2Torus' own machinery, and that part will live there.
 
 - **An animation frame is a Figure, and the last frame of a step is the next state exactly.** Frames
   reuse the type everything else takes, so the torus map and any viewer need nothing new. The
@@ -57,15 +57,15 @@ things that were already considered.
   entry above says to decide first; keeping the branch costs one comparison. `test_model` checks the
   two agree to 1e-12 next to the defaults. (`PLAN.md`, stage 5)
 
-- **A flat viewer here, as well as the torus one there.** Stage 4 put the viewer in torus-viewer,
+- **A flat viewer here, as well as the torus one there.** Stage 4 put the viewer in Song2Torus,
   on the torus. A flat, interactive view was then asked for, standalone, and it lives in `tools/`
-  as `ks_view` rather than as a flat mode in torus-viewer's panel: the plane is where a shape is
+  as `ks_view` rather than as a flat mode in Song2Torus's panel: the plane is where a shape is
   easiest to judge, and a small program here starts in a moment. Its cost is this repo's first
   dependencies, kept to that one target: SDL3 and libepoxy are optional (`ks_view` is skipped
-  without them), Dear ImGui is vendored as torus-viewer vendors it, and `core/` and anything a
+  without them), Dear ImGui is vendored as Song2Torus vendors it, and `core/` and anything a
   parent project gets are unchanged. Not a web page: the JavaScript stays gone.
 
-- **Tests and tools build only at top level.** When torus-geodesics includes this with
+- **Tests and tools build only at top level.** When Song2Torus includes this with
   `add_subdirectory`, it gets `ks::core` and nothing else -- no `ks_*` tests in its `ctest`, no
   `ks_svg` in its build. `KS_BUILD_TESTS` and `KS_BUILD_TOOLS` turn them on from a parent.
 

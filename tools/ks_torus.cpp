@@ -6,7 +6,7 @@
 //              [-o preview.svg] [--obj figure.obj]
 //
 // The preview is a painter's-algorithm drawing: back-facing patches and pieces are dropped and the
-// rest sorted far to near. Good enough to see the figure; torus-geodesics does the real rendering.
+// rest sorted far to near. Good enough to see the figure; Song2Torus does the real rendering.
 
 #include <algorithm>
 #include <cmath>

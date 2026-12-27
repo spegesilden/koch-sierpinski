@@ -5,7 +5,7 @@ sequence such as `SKK` for the first iteration and `SK` for every later one, pic
 polygon, and get the figure after every step: its line segments, the step each one appeared at, and
 the cells the next Sierpinski step will subdivide.
 
-It is built to be linked into [torus-viewer](../torus-viewer) (formerly torus-geodesics) and the library has no dependencies. It began
+It is built to be linked into [Song2Torus](https://github.com/spegesilden/song2torus) and the library has no dependencies. It began
 as a browser tool; see [History](#history).
 
 ```
@@ -26,7 +26,7 @@ dragging.
 
 It is the one target with dependencies -- SDL3, libepoxy (both found by pkg-config) and Dear ImGui,
 vendored in `third_party/` -- and is skipped, with a message, when they are missing. The library
-does not depend on any of them. torus-viewer draws the same figure on a torus.
+does not depend on any of them. Song2Torus draws the same figure on a torus.
 
 ## The two steps
 
@@ -101,7 +101,7 @@ for (std::size_t i = 0; i < f.segments.size(); i++) {
 
 `Sierpinski()`, `Koch()`, `InitialFigure()`, `PolygonVertices()` and `ParseSequence()` are public too.
 
-From another CMake project, such as torus-viewer:
+From another CMake project, such as Song2Torus:
 
 ```cmake
 add_subdirectory(path/to/koch-sierpinski koch-sierpinski)   # tests and tools stay off
@@ -128,7 +128,7 @@ Frames have no cells. Since a frame is a `Figure`, `MapOntoTorus` puts it on the
 
 `ks/torus.hpp` draws a figure on a torus of revolution through **conformal** coordinates, so every
 angle survives: a Koch bump is still 60° on the surface, and only the size varies, larger on the
-outside of the tube than on the inside. The torus is torus-viewer's chart, `X = (ρ cos v, ρ sin v,
+outside of the tube than on the inside. The torus is Song2Torus's chart, `X = (ρ cos v, ρ sin v,
 a sin u)` with ρ = R + a cos u, and
 
     w(u) = 2a/√(R²−a²) · atan( √((R−a)/(R+a)) · tan(u/2) )
@@ -173,7 +173,7 @@ ported to C++ and the JavaScript deleted at `2e95351`. Everything is still in gi
 git show 2e95351^:src/app.js
 ```
 
-The viewer is `ks_view` here, flat, and torus-viewer's panel, on the torus. Of the demos, the Koch explorer's bump shape is `ks::KochShape`; the
+The viewer is `ks_view` here, flat, and Song2Torus's panel, on the torus. Of the demos, the Koch explorer's bump shape is `ks::KochShape`; the
 Sierpinski explorer has no C++ equivalent yet (`PLAN.md`, stage 5).
 
 No license has been chosen yet.
